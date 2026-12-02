@@ -57,4 +57,3 @@ export function refreshAccessSession(): Promise<AccessSession | null> {
 
   return refreshPromise;
 }
-

@@ -57,7 +57,12 @@
     "emptyTitle": "No active assignments",
     "emptyDesc": "Shipments assigned to you in CREATED or IN_TRANSIT status will appear here.",
     "pickupCta": "Start Pickup",
-    "checkpointCta": "Record Checkpoint"
+    "checkpointCta": "Record Checkpoint",
+    "tabActive": "Active",
+    "tabDelivered": "Delivered",
+    "emptyDeliveredTitle": "No delivered shipments yet",
+    "emptyDeliveredDesc": "Shipments you have completed delivery (ePOD) for will appear here.",
+    "viewDetailCta": "View details"
   },
   "shipment": {
     "back": "Back to assignments",
@@ -103,7 +108,15 @@
     "acquireFailed": "Could not acquire location. Move to an open area and retry.",
     "retryLocation": "Retry GPS",
     "back": "Back",
-    "submitting": "Submitting..."
+    "submitting": "Submitting...",
+    "enterManually": "Enter coordinates manually",
+    "manualTitle": "Manual Coordinates Entry",
+    "manualDesc": "Enter handover Latitude and Longitude manually when location access is denied.",
+    "latitudeLabel": "Latitude",
+    "longitudeLabel": "Longitude",
+    "invalidLatitude": "Latitude must be between -90 and 90.",
+    "invalidLongitude": "Longitude must be between -180 and 180.",
+    "useSuggestedPosition": "Use origin coordinates"
   },
   "pickup": {
     "title": "Pickup Handover",
@@ -226,4 +239,3 @@
     }
   }
 }
-

@@ -74,4 +74,3 @@ export function validateGs1Key(
 
   return { valid: true, normalized: key };
 }
-

@@ -1,9 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, RefreshCw, Truck } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  MapPin,
+  Package,
+  RefreshCw,
+  ShieldAlert,
+  Thermometer,
+  Truck,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ProblemBanner } from "@/components/problem-banner";
 import { usePwaSession } from "@/components/pwa-shell";
 import { ShipmentStatusBadge } from "@/components/status-badge";
@@ -16,7 +25,12 @@ import { isApiError, unwrap } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query-client";
 import { formatSscc } from "@/lib/gs1/sscc";
 import { readOfflineCache, writeOfflineCache } from "@/lib/offline/cache";
-import { formatDateTime, formatTemperature } from "@/utils/format";
+import { cn } from "@/lib/utils";
+import {
+  formatDateTime,
+  formatQuantity,
+  formatTemperature,
+} from "@/utils/format";
 
 type Shipment = components["schemas"]["Shipment"];
 const ASSIGNMENTS_CACHE_KEY = "driver_assignments";
@@ -27,6 +41,7 @@ export default function DriverAssignmentsPage() {
   const t = useTranslations("assignments");
   const tStatus = useTranslations("status");
 
+  const [tab, setTab] = useState<"ACTIVE" | "DELIVERED">("ACTIVE");
   const touchStartYRef = useRef<number | null>(null);
 
   const assignmentsQuery = useQuery({
@@ -53,7 +68,7 @@ export default function DriverAssignmentsPage() {
 
   const rawItems = assignmentsQuery.data?.items ?? cached?.data ?? [];
 
-  const sortedItems = useMemo(() => {
+  const activeItems = useMemo(() => {
     const active = rawItems.filter(
       (s) =>
         s.status === "CREATED" ||
@@ -69,12 +84,29 @@ export default function DriverAssignmentsPage() {
     });
   }, [rawItems]);
 
+  const deliveredItems = useMemo(() => {
+    return rawItems
+      .filter((s) => s.status === "DELIVERED")
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }, [rawItems]);
+
+  const displayedItems = tab === "ACTIVE" ? activeItems : deliveredItems;
+
+  const counts = useMemo(() => {
+    const inTransit = activeItems.filter(
+      (s) => s.status === "IN_TRANSIT",
+    ).length;
+    const awaiting = activeItems.filter((s) => s.status === "CREATED").length;
+    const delivered = deliveredItems.length;
+    return { inTransit, awaiting, delivered };
+  }, [activeItems, deliveredItems]);
+
   const problem = isApiError(assignmentsQuery.error)
     ? assignmentsQuery.error.problem
     : null;
 
   return (
-    <div
+    <section
       className="space-y-4"
       onTouchStart={(e) => {
         if (window.scrollY === 0 && e.touches[0]) {
@@ -95,10 +127,16 @@ export default function DriverAssignmentsPage() {
         }
       }}
     >
+      {/* Page Header */}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          {t("title")}
-        </h1>
+        <div>
+          <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
+            DRIVER DISPATCH
+          </span>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+            {t("title")}
+          </h1>
+        </div>
         <Button
           type="button"
           variant="outline"
@@ -107,89 +145,234 @@ export default function DriverAssignmentsPage() {
           onClick={() => void assignmentsQuery.refetch()}
         >
           <RefreshCw
-            className={`size-4 ${assignmentsQuery.isFetching ? "animate-spin" : ""}`}
+            className={cn(
+              "size-4",
+              assignmentsQuery.isFetching && "animate-spin",
+            )}
+            aria-hidden="true"
           />
           {t("refresh")}
         </Button>
       </div>
 
+      {/* Compact KPI Summary Strip */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+          <p className="truncate text-[11px] font-semibold text-slate-500">
+            {tStatus("IN_TRANSIT")}
+          </p>
+          <p className="mt-1 font-mono text-xl font-extrabold text-[#2563EB]">
+            {counts.inTransit}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs">
+          <p className="truncate text-[11px] font-semibold text-slate-500">
+            {tStatus("CREATED")}
+          </p>
+          <p className="mt-1 font-mono text-xl font-extrabold text-slate-900">
+            {counts.awaiting}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/60 p-3 shadow-xs">
+          <p className="truncate text-[11px] font-semibold text-emerald-700">
+            {tStatus("DELIVERED")}
+          </p>
+          <p className="mt-1 font-mono text-xl font-extrabold text-emerald-700">
+            {counts.delivered}
+          </p>
+        </div>
+      </div>
+
+      {/* Active / Delivered Segmented Tabs (>=44px touch target) */}
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setTab("ACTIVE")}
+          className={cn(
+            "min-h-11 rounded-xl px-3 text-xs font-bold transition-colors",
+            tab === "ACTIVE"
+              ? "bg-[#0F172A] text-white shadow-2xs"
+              : "text-slate-600 hover:bg-slate-100",
+          )}
+        >
+          {t("tabActive")} ({activeItems.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("DELIVERED")}
+          className={cn(
+            "min-h-11 rounded-xl px-3 text-xs font-bold transition-colors",
+            tab === "DELIVERED"
+              ? "bg-[#0F172A] text-white shadow-2xs"
+              : "text-slate-600 hover:bg-slate-100",
+          )}
+        >
+          {t("tabDelivered")} ({deliveredItems.length})
+        </button>
+      </div>
+
       {!isOnline && cached && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+        <output className="block rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-950">
           {t("cachedBanner", {
             time: formatDateTime(cached.cachedAt, locale).display,
           })}
-        </div>
+        </output>
       )}
 
       <ProblemBanner problem={problem} />
 
       {assignmentsQuery.isLoading && isOnline ? (
         <div className="space-y-3">
-          <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
-          <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-44 animate-pulse rounded-2xl bg-slate-200/70" />
+          <div className="h-44 animate-pulse rounded-2xl bg-slate-200/70" />
         </div>
-      ) : sortedItems.length === 0 ? (
-        <Card className="py-12 text-center">
-          <Truck className="mx-auto mb-3 size-8 text-slate-400" />
-          <p className="text-sm font-semibold text-slate-900">
-            {t("emptyTitle")}
+      ) : displayedItems.length === 0 ? (
+        <Card className="py-14 text-center">
+          <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+            {tab === "DELIVERED" ? (
+              <CheckCircle2 className="size-6" aria-hidden="true" />
+            ) : (
+              <Truck className="size-6" aria-hidden="true" />
+            )}
+          </div>
+          <p className="text-sm font-extrabold text-slate-900">
+            {tab === "DELIVERED" ? t("emptyDeliveredTitle") : t("emptyTitle")}
           </p>
-          <p className="mt-1 text-xs text-slate-500">{t("emptyDesc")}</p>
+          <p className="mx-auto mt-1 max-w-xs text-xs font-medium text-slate-500">
+            {tab === "DELIVERED" ? t("emptyDeliveredDesc") : t("emptyDesc")}
+          </p>
         </Card>
       ) : (
         <div className="space-y-3">
-          {sortedItems.map((shipment) => (
-            <Card
-              key={shipment.id}
-              className={
-                shipment.status === "RECALLED"
-                  ? "border-red-400 bg-red-50"
-                  : undefined
-              }
-            >
-              <Link
-                href={`/shipments/${shipment.id}`}
-                className="block space-y-2.5"
+          {displayedItems.map((shipment) => {
+            const isRecalled = shipment.status === "RECALLED";
+            const isDelivered = shipment.status === "DELIVERED";
+            return (
+              <Card
+                key={shipment.id}
+                className={cn(
+                  "overflow-hidden p-0 transition-shadow hover:shadow-sm",
+                  isRecalled && "border-2 border-rose-500 bg-rose-50/70",
+                  isDelivered && "border-emerald-200/90",
+                )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-mono text-sm font-bold text-slate-900">
-                      {formatSscc(shipment.sscc)}
-                    </p>
-                    <p className="text-xs font-medium text-slate-700">
-                      {shipment.product.name} ({shipment.lot.lot_number})
-                    </p>
+                <Link
+                  href={`/shipments/${shipment.id}`}
+                  className="block p-4 active:bg-slate-50/80"
+                >
+                  {/* Top Row: SSCC + Status */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                        GS1 AI (00) SSCC
+                      </span>
+                      <p className="truncate font-mono text-sm font-extrabold text-slate-900">
+                        {formatSscc(shipment.sscc)}
+                      </p>
+                    </div>
+                    <ShipmentStatusBadge
+                      status={shipment.status}
+                      label={tStatus(shipment.status)}
+                    />
                   </div>
-                  <ShipmentStatusBadge
-                    status={shipment.status}
-                    label={tStatus(shipment.status)}
-                  />
-                </div>
 
-                <div className="text-xs text-slate-600">
-                  {shipment.origin.name} → {shipment.destination.name}
-                </div>
+                  {/* Product & Lot Strip */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/90 px-3 py-2 text-xs">
+                    <Package
+                      className="size-3.5 shrink-0 text-[#2563EB]"
+                      aria-hidden="true"
+                    />
+                    <span className="font-bold text-slate-900">
+                      {shipment.product.name}
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold text-slate-500">
+                      · {shipment.lot.lot_number} ·{" "}
+                      {formatQuantity(shipment.quantity, locale)}
+                    </span>
+                  </div>
 
-                <div className="flex items-center justify-between border-t pt-2.5 text-xs">
-                  <span className="font-mono text-slate-600">
-                    {formatTemperature(shipment.product.min_temp_celsius)} –{" "}
-                    {formatTemperature(shipment.product.max_temp_celsius)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-blue-600">
-                    {shipment.status === "CREATED"
-                      ? t("pickupCta")
-                      : shipment.status === "IN_TRANSIT"
-                        ? t("checkpointCta")
-                        : tStatus(shipment.status)}
-                    <ArrowRight className="size-3.5" />
-                  </span>
-                </div>
-              </Link>
-            </Card>
-          ))}
+                  {/* Visual Route Timeline */}
+                  <div className="mt-3 space-y-2 pl-1">
+                    <div className="flex items-center gap-2.5 text-xs">
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 shrink-0 rounded-full border-2 border-[#2563EB] bg-white"
+                      />
+                      <span className="truncate font-medium text-slate-600">
+                        {shipment.origin.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-xs">
+                      <MapPin
+                        className="size-3 shrink-0 -ml-0.5 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate font-bold text-slate-900">
+                        {shipment.destination.name}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Footer CTA Strip */}
+                  <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#2563EB]">
+                      <Thermometer className="size-3.5" aria-hidden="true" />
+                      {formatTemperature(shipment.product.min_temp_celsius)} –{" "}
+                      {formatTemperature(shipment.product.max_temp_celsius)}
+                    </span>
+
+                    {isDelivered ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-800">
+                        <CheckCircle2
+                          className="size-3.5 text-emerald-600"
+                          aria-hidden="true"
+                        />
+                        {t("viewDetailCta")}
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold",
+                          isRecalled
+                            ? "bg-rose-600 text-white"
+                            : "bg-[#0F172A] text-white",
+                        )}
+                      >
+                        {isRecalled ? (
+                          <>
+                            <ShieldAlert
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
+                            {tStatus("RECALLED")}
+                          </>
+                        ) : shipment.status === "CREATED" ? (
+                          <>
+                            {t("pickupCta")}
+                            <ArrowRight
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            {t("checkpointCta")}
+                            <ArrowRight
+                              className="size-3.5"
+                              aria-hidden="true"
+                            />
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              </Card>
+            );
+          })}
         </div>
       )}
-    </div>
+    </section>
   );
 }
-

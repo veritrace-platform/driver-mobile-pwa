@@ -24,4 +24,3 @@ function getSnapshot(): boolean {
 export function useOnlineStatus(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, () => true);
 }
-

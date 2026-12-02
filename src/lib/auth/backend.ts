@@ -51,4 +51,3 @@ export function createBackendClient(request?: Request) {
     fetch: resilientFetch,
   });
 }
-

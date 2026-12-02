@@ -57,7 +57,12 @@
     "emptyTitle": "Chưa có chuyến hàng nào",
     "emptyDesc": "Các lô vận chuyển ở trạng thái Chờ lấy hàng hoặc Đang vận chuyển sẽ hiện tại đây.",
     "pickupCta": "Bắt đầu lấy hàng",
-    "checkpointCta": "Ghi nhận qua trạm"
+    "checkpointCta": "Ghi nhận qua trạm",
+    "tabActive": "Đang thực hiện",
+    "tabDelivered": "Đã giao",
+    "emptyDeliveredTitle": "Chưa có chuyến hàng đã giao",
+    "emptyDeliveredDesc": "Các chuyến hàng bạn đã hoàn tất giao nhận (ePOD) sẽ được lưu tại đây.",
+    "viewDetailCta": "Xem chi tiết"
   },
   "shipment": {
     "back": "Danh sách chuyến hàng",
@@ -103,7 +108,15 @@
     "acquireFailed": "Không thể lấy vị trí GPS. Di chuyển ra nơi thoáng hơn và thử lại.",
     "retryLocation": "Định vị lại",
     "back": "Quay lại",
-    "submitting": "Đang gửi..."
+    "submitting": "Đang gửi...",
+    "enterManually": "Nhập tọa độ thủ công",
+    "manualTitle": "Nhập tọa độ thủ công",
+    "manualDesc": "Nhập vĩ độ (Latitude) và kinh độ (Longitude) tại điểm bàn giao khi trình duyệt từ chối quyền GPS.",
+    "latitudeLabel": "Vĩ độ (Latitude)",
+    "longitudeLabel": "Kinh độ (Longitude)",
+    "invalidLatitude": "Vĩ độ phải nằm trong khoảng -90 đến 90.",
+    "invalidLongitude": "Kinh độ phải nằm trong khoảng -180 đến 180.",
+    "useSuggestedPosition": "Dùng tọa độ điểm đi"
   },
   "pickup": {
     "title": "Bàn giao lấy hàng",
@@ -226,4 +239,3 @@
     }
   }
 }
-

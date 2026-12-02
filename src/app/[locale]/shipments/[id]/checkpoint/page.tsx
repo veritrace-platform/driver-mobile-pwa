@@ -1,9 +1,17 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, MapPin, QrCode, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  MapPin,
+  QrCode,
+  Search,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { use, useState } from "react";
+import { use, useId, useState } from "react";
 import { LocationStep } from "@/components/location/location-step";
 import { ProblemBanner } from "@/components/problem-banner";
 import { usePwaSession } from "@/components/pwa-shell";
@@ -11,16 +19,23 @@ import { BarcodeScanner } from "@/components/scanner/barcode-scanner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { WizardStepper } from "@/components/ui/wizard-stepper";
 import { Link } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import type { components } from "@/lib/api/core";
 import { type ApiProblem, isApiError, unwrap } from "@/lib/api/errors";
 import { invalidateShipmentQueries, queryKeys } from "@/lib/api/query-client";
 import type { GeoPositionResult } from "@/lib/device/geolocation";
-import { validateGln } from "@/lib/gs1/gln";
+import { formatGln, validateGln } from "@/lib/gs1/gln";
 import { formatSscc } from "@/lib/gs1/sscc";
 
 type DirectoryLocation = components["schemas"]["DirectoryLocation"];
+
+const CHECKPOINT_STEPS = [
+  { step: 1, label: "SSCC" },
+  { step: 2, label: "GLN-13" },
+  { step: 3, label: "GPS" },
+] as const;
 
 export default function CheckpointWizardPage({
   params,
@@ -33,6 +48,7 @@ export default function CheckpointWizardPage({
   const t = useTranslations("checkpoint");
   const tApp = useTranslations("app");
   const tErrors = useTranslations("errors");
+  const glnInputId = useId();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [scannerMode, setScannerMode] = useState<"SSCC" | "GLN" | null>(null);
@@ -111,29 +127,63 @@ export default function CheckpointWizardPage({
   }
 
   const glnCheck = glnInput.length > 0 ? validateGln(glnInput) : null;
+  const shipment = shipmentQuery.data;
 
   return (
-    <div className="space-y-4">
+    <section className="space-y-4">
       <Link
         href={`/shipments/${id}`}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 text-sm font-bold text-slate-700 hover:text-slate-950"
       >
-        <ArrowLeft className="size-4" />
+        <ArrowLeft className="size-4" aria-hidden="true" />
         {tApp("back")}
       </Link>
 
-      <h1 className="text-xl font-bold text-slate-900">{t("title")}</h1>
+      <div>
+        <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
+          HASH-CHAIN CUSTODY
+        </span>
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+          {t("title")}
+        </h1>
+      </div>
+
+      <WizardStepper steps={CHECKPOINT_STEPS} currentStep={step} />
 
       <ProblemBanner problem={problem} />
 
       {step === 1 && (
         <Card className="space-y-4">
-          <h2 className="text-base font-bold">{t("step1Title")}</h2>
-          {scannedSscc && (
-            <p className="rounded-xl bg-emerald-50 p-3 font-mono text-xs font-semibold text-emerald-900">
-              {formatSscc(scannedSscc)}
-            </p>
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+              <QrCode className="size-5" aria-hidden="true" />
+            </div>
+            <h2 className="text-base font-extrabold text-slate-900">
+              {t("step1Title")}
+            </h2>
+          </div>
+
+          {shipment && (
+            <div className="rounded-2xl bg-[#0F172A] p-4 text-white">
+              <p className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
+                ACTIVE IN-TRANSIT PALLET
+              </p>
+              <p className="mt-1 font-mono text-sm font-extrabold text-white">
+                {formatSscc(shipment.sscc)}
+              </p>
+            </div>
           )}
+
+          {scannedSscc && (
+            <output className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 font-mono text-xs font-bold text-emerald-900">
+              <CheckCircle2
+                className="size-4 shrink-0 text-emerald-600"
+                aria-hidden="true"
+              />
+              {formatSscc(scannedSscc)}
+            </output>
+          )}
+
           <Button
             type="button"
             variant="primary"
@@ -141,7 +191,7 @@ export default function CheckpointWizardPage({
             className="w-full"
             onClick={() => setScannerMode("SSCC")}
           >
-            <QrCode className="size-5" />
+            <QrCode className="size-5" aria-hidden="true" />
             {t("scanSsccButton")}
           </Button>
         </Card>
@@ -149,62 +199,95 @@ export default function CheckpointWizardPage({
 
       {step === 2 && (
         <Card className="space-y-4">
-          <div className="space-y-1">
-            <h2 className="text-base font-bold">{t("step2Title")}</h2>
-            <p className="text-xs text-slate-500">{t("step2Desc")}</p>
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+              <Building2 className="size-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-0.5">
+              <h2 className="text-base font-extrabold text-slate-900">
+                {t("step2Title")}
+              </h2>
+              <p className="text-xs font-medium text-slate-500">
+                {t("step2Desc")}
+              </p>
+            </div>
           </div>
 
           <Button
             type="button"
-            variant="outline"
+            variant="subtle"
+            size="lg"
             className="w-full"
             onClick={() => setScannerMode("GLN")}
           >
-            <QrCode className="size-4" />
+            <QrCode className="size-4.5" aria-hidden="true" />
             {t("scanGlnButton")}
           </Button>
 
-          <div className="flex gap-2">
-            <Input
-              inputMode="numeric"
-              value={glnInput}
-              onChange={(e) => {
-                setGlnInput(e.target.value.replace(/\D/g, "").slice(0, 13));
-                setFacility(null);
-              }}
-              placeholder={t("glnPlaceholder")}
-              className="font-mono"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!glnCheck?.valid || lookingUp}
-              onClick={() => void lookupFacility(glnInput)}
-            >
-              <Search className="size-4" />
-              {t("lookupButton")}
-            </Button>
+          <div className="space-y-1.5 border-t border-slate-100 pt-3">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor={glnInputId} className="font-bold text-slate-700">
+                GS1 AI (414) GLN-13
+              </label>
+              <span className="font-mono text-[11px] font-bold text-slate-500">
+                {glnInput.length}/13
+              </span>
+            </div>
+
+            <div className="flex gap-2">
+              <Input
+                id={glnInputId}
+                inputMode="numeric"
+                value={glnInput}
+                onChange={(e) => {
+                  setGlnInput(e.target.value.replace(/\D/g, "").slice(0, 13));
+                  setFacility(null);
+                }}
+                placeholder={t("glnPlaceholder")}
+                className="font-mono text-sm font-bold tracking-wider"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!glnCheck?.valid || lookingUp}
+                onClick={() => void lookupFacility(glnInput)}
+              >
+                <Search className="size-4" aria-hidden="true" />
+                {t("lookupButton")}
+              </Button>
+            </div>
           </div>
 
           {glnCheck && !glnCheck.valid && (
-            <p className="text-xs text-red-600">
+            <p className="text-xs font-semibold text-rose-600">
               {tErrors(`field.${glnCheck.code}`)}
             </p>
           )}
 
           {facility && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
-              <MapPin className="mb-1 inline size-3.5" />{" "}
-              {t("facilityPreview", {
-                name: facility.name,
-                tenant: facility.tenant.legal_name,
-                city: facility.city,
-              })}
-            </div>
+            <output className="block space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950">
+              <div className="flex items-center gap-1.5 font-bold">
+                <MapPin
+                  className="size-4 shrink-0 text-emerald-600"
+                  aria-hidden="true"
+                />
+                <span>
+                  {t("facilityPreview", {
+                    name: facility.name,
+                    tenant: facility.tenant.legal_name,
+                    city: facility.city,
+                  })}
+                </span>
+              </div>
+              <p className="pl-5.5 font-mono text-[11px] font-semibold text-emerald-800">
+                GLN: {formatGln(facility.gln)}
+              </p>
+            </output>
           )}
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => setStep(1)}>
+              <ArrowLeft className="size-4" aria-hidden="true" />
               {t("back")}
             </Button>
             <Button
@@ -218,6 +301,7 @@ export default function CheckpointWizardPage({
               }}
             >
               {t("continue")}
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </Card>
@@ -234,19 +318,24 @@ export default function CheckpointWizardPage({
       )}
 
       {step === 4 && (
-        <Card className="space-y-4 border-emerald-300 bg-emerald-50 text-center">
-          <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
+        <Card className="space-y-4 border-emerald-300 bg-emerald-50/90 p-6 text-center">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
+            <CheckCircle2 className="size-8" aria-hidden="true" />
+          </div>
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-emerald-950">
+            <h2 className="text-lg font-extrabold text-emerald-950">
               {t("successTitle")}
             </h2>
-            <p className="text-sm text-emerald-800">{t("successDesc")}</p>
+            <p className="text-sm font-medium text-emerald-900">
+              {t("successDesc")}
+            </p>
           </div>
           <Link
             href={`/shipments/${id}`}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-5 text-sm font-bold text-white shadow-xs hover:bg-[#1E293B]"
           >
             {t("viewShipment")}
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </Card>
       )}
@@ -276,6 +365,6 @@ export default function CheckpointWizardPage({
           onCancel={() => setScannerMode(null)}
         />
       )}
-    </div>
+    </section>
   );
 }

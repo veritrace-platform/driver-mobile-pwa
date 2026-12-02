@@ -7,9 +7,10 @@ import {
   PackageCheck,
   QrCode,
   Search,
+  Thermometer,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { LocationStep } from "@/components/location/location-step";
 import { ProblemBanner } from "@/components/problem-banner";
 import { usePwaSession } from "@/components/pwa-shell";
@@ -18,6 +19,7 @@ import { BreachStateBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { WizardStepper } from "@/components/ui/wizard-stepper";
 import { apiClient } from "@/lib/api/client";
 import type { components } from "@/lib/api/core";
 import { type ApiProblem, isApiError, unwrap } from "@/lib/api/errors";
@@ -30,6 +32,12 @@ import { formatQuantity, formatTemperature } from "@/utils/format";
 type Shipment = components["schemas"]["Shipment"];
 type Incident = TelemetryComponents["schemas"]["Incident"];
 
+const RECEIVE_STEPS = [
+  { step: 1, label: "SSCC" },
+  { step: 2, label: "QC & GPS" },
+  { step: 3, label: "DONE" },
+] as const;
+
 export default function DockReceivePage() {
   const { user, isOnline } = usePwaSession();
   const locale = useLocale();
@@ -37,6 +45,7 @@ export default function DockReceivePage() {
   const t = useTranslations("receive");
   const tStatus = useTranslations("status");
   const tErrors = useTranslations("errors");
+  const ssccInputId = useId();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -140,50 +149,91 @@ export default function DockReceivePage() {
   const ssccCheck = ssccInput.length > 0 ? validateSscc(ssccInput) : null;
 
   return (
-    <div className="space-y-4">
+    <section className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">{t("title")}</h1>
-        <p className="text-xs text-slate-500">{t("subtitle")}</p>
+        <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
+          CONSIGNEE DOCK RECEIVING
+        </span>
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+          {t("title")}
+        </h1>
+        <p className="mt-0.5 text-xs font-medium text-slate-500">
+          {t("subtitle")}
+        </p>
       </div>
+
+      <WizardStepper
+        steps={RECEIVE_STEPS}
+        currentStep={step === 3 ? 4 : step}
+      />
 
       <ProblemBanner problem={problem} />
 
       {lookupError && (
         <div
           role="alert"
-          className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-sm font-medium text-amber-900"
+          className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-bold text-amber-950"
         >
-          {lookupError}
+          <AlertTriangle
+            className="mt-0.5 size-5 shrink-0 text-amber-600"
+            aria-hidden="true"
+          />
+          <span>{lookupError}</span>
         </div>
       )}
 
       {step === 1 && (
-        <Card className="space-y-4">
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            className="w-full"
-            disabled={!isOnline}
-            onClick={() => setScannerOpen(true)}
-          >
-            <QrCode className="size-5" />
-            {t("scanButton")}
-          </Button>
+        <div className="space-y-3.5">
+          {/* Dark Dock Scanner Hero Card */}
+          <div className="space-y-4 rounded-2xl bg-[#0F172A] p-5 text-white shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#2563EB] text-white">
+                <QrCode className="size-6" aria-hidden="true" />
+              </div>
+              <div>
+                <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
+                  GS1-128 / QR PALLET SCAN
+                </span>
+                <p className="text-sm font-extrabold text-white">
+                  {t("scanButton")}
+                </p>
+              </div>
+            </div>
 
-          <div className="space-y-2 border-t pt-3">
-            <p className="text-xs font-semibold text-slate-500">
-              {t("orManual")}
-            </p>
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              className="w-full"
+              disabled={!isOnline}
+              onClick={() => setScannerOpen(true)}
+            >
+              <QrCode className="size-5" aria-hidden="true" />
+              {t("scanButton")}
+            </Button>
+          </div>
+
+          {/* Manual SSCC Lookup Card */}
+          <Card className="space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor={ssccInputId} className="font-bold text-slate-700">
+                {t("orManual")}
+              </label>
+              <span className="font-mono text-[11px] font-bold text-slate-500">
+                {ssccInput.length}/18
+              </span>
+            </div>
+
             <div className="flex gap-2">
               <Input
+                id={ssccInputId}
                 inputMode="numeric"
                 value={ssccInput}
                 onChange={(e) =>
                   setSsccInput(e.target.value.replace(/\D/g, "").slice(0, 18))
                 }
                 placeholder="089300010000000012"
-                className="font-mono"
+                className="font-mono text-sm font-bold tracking-wider"
               />
               <Button
                 type="button"
@@ -191,66 +241,91 @@ export default function DockReceivePage() {
                 disabled={!isOnline || !ssccCheck?.valid || lookingUp}
                 onClick={() => void lookupShipmentBySscc(ssccInput)}
               >
-                <Search className="size-4" />
+                <Search className="size-4" aria-hidden="true" />
                 {t("lookupButton")}
               </Button>
             </div>
             {ssccCheck && !ssccCheck.valid && (
-              <p className="text-xs text-red-600">
+              <p className="text-xs font-semibold text-rose-600">
                 {tErrors(`field.${ssccCheck.code}`)}
               </p>
             )}
-          </div>
-        </Card>
+          </Card>
+        </div>
       )}
 
       {step === 2 && shipment && (
         <div className="space-y-4">
-          <Card className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold">{t("summaryTitle")}</h2>
-              <span className="font-mono text-xs font-semibold text-slate-600">
+          {/* Dark Pallet Summary Card */}
+          <div className="rounded-2xl bg-[#0F172A] p-4 text-white shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-white">
+                {t("summaryTitle")}
+              </h2>
+              <span className="rounded-lg bg-white/10 px-2.5 py-1 font-mono text-xs font-bold text-blue-300">
                 {formatSscc(shipment.sscc)}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
               <div>
-                <p className="text-slate-500">{t("product")}</p>
-                <p className="font-semibold">{shipment.product.name}</p>
+                <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  {t("product")}
+                </p>
+                <p className="mt-0.5 truncate font-bold text-white">
+                  {shipment.product.name}
+                </p>
               </div>
               <div>
-                <p className="text-slate-500">{t("lot")}</p>
-                <p className="font-mono font-semibold">
+                <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  {t("lot")}
+                </p>
+                <p className="mt-0.5 truncate font-mono font-bold text-white">
                   {shipment.lot.lot_number}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">{t("quantity")}</p>
-                <p className="font-mono font-semibold">
+                <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  {t("quantity")}
+                </p>
+                <p className="mt-0.5 font-mono font-bold text-slate-200">
                   {formatQuantity(shipment.quantity, locale)}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">{t("origin")}</p>
-                <p className="font-semibold">{shipment.origin.name}</p>
+                <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                  {t("origin")}
+                </p>
+                <p className="mt-0.5 truncate font-bold text-slate-200">
+                  {shipment.origin.name}
+                </p>
               </div>
             </div>
-          </Card>
+          </div>
 
-          <Card className="space-y-2.5">
-            <h3 className="flex items-center gap-2 text-sm font-bold">
-              <AlertTriangle className="size-4 text-amber-600" />
+          {/* Cold-Chain Incident Inspection Card */}
+          <Card className="space-y-3">
+            <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              <AlertTriangle
+                className="size-4 text-amber-600"
+                aria-hidden="true"
+              />
               {t("incidentsTitle", { count: incidents.length })}
             </h3>
             {incidents.length === 0 ? (
-              <p className="text-xs text-emerald-700">{t("noIncidents")}</p>
+              <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">
+                <CheckCircle2
+                  className="size-4 shrink-0 text-emerald-600"
+                  aria-hidden="true"
+                />
+                <span>{t("noIncidents")}</span>
+              </div>
             ) : (
               <div className="space-y-2">
                 {incidents.map((inc) => (
                   <div
                     key={inc.id}
-                    className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs"
                   >
                     <BreachStateBadge
                       open={inc.ended_at === null}
@@ -260,7 +335,8 @@ export default function DockReceivePage() {
                           : tStatus("BREACH_RESOLVED")
                       }
                     />
-                    <span className="font-mono font-bold text-red-700">
+                    <span className="inline-flex items-center gap-1 font-mono font-extrabold text-rose-700">
+                      <Thermometer className="size-3.5" aria-hidden="true" />
                       {formatTemperature(inc.extreme_temperature_celsius)}
                     </span>
                   </div>
@@ -283,19 +359,22 @@ export default function DockReceivePage() {
       )}
 
       {step === 3 && shipment && (
-        <Card className="space-y-4 border-emerald-300 bg-emerald-50 text-center">
-          <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
+        <Card className="space-y-4 border-emerald-300 bg-emerald-50/90 p-6 text-center">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
+            <CheckCircle2 className="size-8" aria-hidden="true" />
+          </div>
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-emerald-950">
+            <h2 className="text-lg font-extrabold text-emerald-950">
               {t("successTitle")}
             </h2>
-            <p className="text-sm text-emerald-800">
+            <p className="text-sm font-medium text-emerald-900">
               {t("successDesc", { sscc: formatSscc(shipment.sscc) })}
             </p>
           </div>
           <Button
             type="button"
             variant="primary"
+            size="lg"
             className="w-full"
             onClick={() => {
               setShipment(null);
@@ -304,7 +383,7 @@ export default function DockReceivePage() {
               setStep(1);
             }}
           >
-            <PackageCheck className="size-4" />
+            <PackageCheck className="size-5" aria-hidden="true" />
             {t("scanAnother")}
           </Button>
         </Card>
@@ -321,6 +400,6 @@ export default function DockReceivePage() {
           onCancel={() => setScannerOpen(false)}
         />
       )}
-    </div>
+    </section>
   );
 }
