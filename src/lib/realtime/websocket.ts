@@ -297,4 +297,3 @@ export class RealtimeClient {
     this.callbacks.onStatusChange?.(next);
   }
 }
-

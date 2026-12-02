@@ -82,4 +82,3 @@ export async function unwrapVoid({
 
   throw new ApiError(response, parseProblem(error, response));
 }
-

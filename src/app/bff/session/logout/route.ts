@@ -18,4 +18,3 @@ export async function POST(request: Request) {
   await session.destroy();
   return new NextResponse(null, { status: 204 });
 }
-

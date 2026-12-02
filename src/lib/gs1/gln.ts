@@ -47,4 +47,3 @@ export function formatGln(gln: string): string {
   }
   return `${gln.slice(0, 7)} ${gln.slice(7, 12)} ${gln.slice(12)}`;
 }
-

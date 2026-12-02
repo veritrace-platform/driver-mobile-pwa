@@ -65,4 +65,3 @@ export function formatSscc(sscc: string, gcpLength = 7): string {
   const check = sscc.slice(17);
   return `${ext} ${prefix} ${serial} ${check}`;
 }
-

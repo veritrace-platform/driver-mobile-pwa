@@ -8,11 +8,19 @@ export type ShipmentStatus =
   | "RECALLED";
 
 const STATUS_CLASSES: Record<ShipmentStatus, string> = {
-  CREATED: "border-neutral-300 bg-neutral-100 text-neutral-800",
-  IN_TRANSIT: "border-blue-300 bg-blue-50 text-blue-800",
-  DELIVERED: "border-emerald-300 bg-emerald-50 text-emerald-800",
-  CANCELLED: "border-neutral-200 bg-neutral-50 text-neutral-500",
-  RECALLED: "border-red-300 bg-red-100 text-red-900",
+  CREATED: "border-blue-200/90 bg-blue-50 text-[#2563EB]",
+  IN_TRANSIT: "border-sky-200/90 bg-sky-50 text-sky-800",
+  DELIVERED: "border-emerald-200/90 bg-emerald-50 text-emerald-800",
+  CANCELLED: "border-slate-200 bg-slate-100 text-slate-600",
+  RECALLED: "border-rose-300 bg-rose-50 text-rose-800",
+};
+
+const STATUS_DOT_CLASSES: Record<ShipmentStatus, string> = {
+  CREATED: "bg-[#2563EB]",
+  IN_TRANSIT: "bg-sky-600",
+  DELIVERED: "bg-emerald-600",
+  CANCELLED: "bg-slate-400",
+  RECALLED: "bg-rose-600",
 };
 
 export function ShipmentStatusBadge({
@@ -27,11 +35,18 @@ export function ShipmentStatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold whitespace-nowrap",
         STATUS_CLASSES[status],
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          STATUS_DOT_CLASSES[status],
+        )}
+      />
       {label}
     </span>
   );
@@ -49,15 +64,21 @@ export function BreachStateBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold whitespace-nowrap",
         open
-          ? "border-red-300 bg-red-100 text-red-900"
-          : "border-amber-300 bg-amber-50 text-amber-900",
+          ? "border-rose-200/90 bg-rose-50 text-rose-800"
+          : "border-amber-200/90 bg-amber-50 text-amber-800",
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          open ? "bg-rose-600" : "bg-amber-600",
+        )}
+      />
       {label}
     </span>
   );
 }
-

@@ -56,4 +56,3 @@ export function clearAllOfflineCache(): void {
     // Ignore
   }
 }
-

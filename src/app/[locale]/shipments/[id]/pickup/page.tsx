@@ -1,7 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, QrCode, ShieldAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  KeyRound,
+  QrCode,
+  ShieldAlert,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { use, useRef, useState } from "react";
 import { LocationStep } from "@/components/location/location-step";
@@ -10,12 +17,19 @@ import { usePwaSession } from "@/components/pwa-shell";
 import { BarcodeScanner } from "@/components/scanner/barcode-scanner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { WizardStepper } from "@/components/ui/wizard-stepper";
 import { Link } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import { type ApiProblem, isApiError, unwrap } from "@/lib/api/errors";
 import { invalidateShipmentQueries, queryKeys } from "@/lib/api/query-client";
 import type { GeoPositionResult } from "@/lib/device/geolocation";
 import { formatSscc } from "@/lib/gs1/sscc";
+
+const PICKUP_STEPS = [
+  { step: 1, label: "SSCC" },
+  { step: 2, label: "PIN 6" },
+  { step: 3, label: "GPS" },
+] as const;
 
 export default function PickupWizardPage({
   params,
@@ -138,14 +152,17 @@ export default function PickupWizardPage({
   if (recalledLocked || shipment?.status === "RECALLED") {
     return (
       <div className="space-y-4">
-        <div className="space-y-3 rounded-2xl border-2 border-red-700 bg-red-700 p-6 text-white">
-          <ShieldAlert className="size-10" />
+        <div
+          role="alert"
+          className="space-y-3 rounded-2xl border-2 border-rose-800 bg-rose-700 p-6 text-white shadow-md"
+        >
+          <ShieldAlert className="size-10" aria-hidden="true" />
           <h1 className="text-lg font-extrabold">{t("title")}</h1>
           <ProblemBanner problem={problem} />
         </div>
         <Link
           href={`/shipments/${id}`}
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-900 shadow-xs"
         >
           {t("viewShipment")}
         </Link>
@@ -154,37 +171,76 @@ export default function PickupWizardPage({
   }
 
   return (
-    <div className="space-y-4">
+    <section className="space-y-4">
       <Link
         href={`/shipments/${id}`}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1 text-sm font-bold text-slate-700 hover:text-slate-950"
       >
-        <ArrowLeft className="size-4" />
+        <ArrowLeft className="size-4" aria-hidden="true" />
         {tApp("back")}
       </Link>
 
-      <h1 className="text-xl font-bold text-slate-900">{t("title")}</h1>
+      <div>
+        <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
+          CUSTODY HANDOVER
+        </span>
+        <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+          {t("title")}
+        </h1>
+      </div>
+
+      <WizardStepper steps={PICKUP_STEPS} currentStep={step} />
 
       <ProblemBanner problem={problem} />
 
       {(problem?.code === "PICKUP_CODE_EXPIRED" ||
         problem?.code === "PICKUP_CODE_LOCKED") && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-bold text-amber-950"
+        >
           {t("askNewCode")}
         </div>
       )}
 
       {step === 1 && (
         <Card className="space-y-4">
-          <div className="space-y-1">
-            <h2 className="text-base font-bold">{t("step1Title")}</h2>
-            <p className="text-xs text-slate-500">{t("step1Desc")}</p>
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+              <QrCode className="size-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-0.5">
+              <h2 className="text-base font-extrabold text-slate-900">
+                {t("step1Title")}
+              </h2>
+              <p className="text-xs font-medium text-slate-500">
+                {t("step1Desc")}
+              </p>
+            </div>
           </div>
 
-          {scannedSscc && (
-            <div className="rounded-xl bg-emerald-50 p-3 font-mono text-sm font-semibold text-emerald-900">
-              {t("scannedOk", { sscc: formatSscc(scannedSscc) })}
+          {shipment && (
+            <div className="rounded-2xl bg-[#0F172A] p-4 text-white">
+              <p className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
+                EXPECTED PALLET SSCC-18
+              </p>
+              <p className="mt-1 font-mono text-sm font-extrabold text-white">
+                {formatSscc(shipment.sscc)}
+              </p>
+              <p className="mt-1 text-xs font-medium text-slate-300">
+                {shipment.product.name} · {shipment.lot.lot_number}
+              </p>
             </div>
+          )}
+
+          {scannedSscc && (
+            <output className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 font-mono text-xs font-bold text-emerald-900">
+              <CheckCircle2
+                className="size-4 shrink-0 text-emerald-600"
+                aria-hidden="true"
+              />
+              {t("scannedOk", { sscc: formatSscc(scannedSscc) })}
+            </output>
           )}
 
           <Button
@@ -194,7 +250,7 @@ export default function PickupWizardPage({
             className="w-full"
             onClick={() => setScannerOpen(true)}
           >
-            <QrCode className="size-5" />
+            <QrCode className="size-5" aria-hidden="true" />
             {t("scanButton")}
           </Button>
         </Card>
@@ -202,9 +258,18 @@ export default function PickupWizardPage({
 
       {step === 2 && (
         <Card className="space-y-4">
-          <div className="space-y-1">
-            <h2 className="text-base font-bold">{t("step2Title")}</h2>
-            <p className="text-xs text-slate-500">{t("step2Desc")}</p>
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+              <KeyRound className="size-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-0.5">
+              <h2 className="text-base font-extrabold text-slate-900">
+                {t("step2Title")}
+              </h2>
+              <p className="text-xs font-medium text-slate-500">
+                {t("step2Desc")}
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-6 gap-2" onPaste={handlePaste}>
@@ -217,6 +282,8 @@ export default function PickupWizardPage({
                 }}
                 type="text"
                 inputMode="numeric"
+                autoComplete={index === 0 ? "one-time-code" : "off"}
+                aria-label={`PIN digit ${index + 1}`}
                 maxLength={1}
                 value={digit}
                 onChange={(e) => handleDigitChange(index, e.target.value)}
@@ -225,13 +292,14 @@ export default function PickupWizardPage({
                     inputRefs.current[index - 1]?.focus();
                   }
                 }}
-                className="h-14 w-full rounded-xl border border-slate-300 text-center font-mono text-2xl font-bold outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20"
+                className="h-14 w-full rounded-xl border border-slate-200/90 bg-slate-50 text-center font-mono text-2xl font-extrabold text-slate-900 outline-none focus:border-[#2563EB] focus:bg-white focus:ring-3 focus:ring-[#2563EB]/15"
               />
             ))}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => setStep(1)}>
+              <ArrowLeft className="size-4" aria-hidden="true" />
               {t("back")}
             </Button>
             <Button
@@ -245,6 +313,7 @@ export default function PickupWizardPage({
               }}
             >
               {t("continue")}
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </Card>
@@ -255,25 +324,40 @@ export default function PickupWizardPage({
           submitLabel={t("submit")}
           submitting={pickupMutation.isPending}
           disabled={!isOnline}
+          allowManualFallback
+          suggestedPosition={
+            shipment
+              ? {
+                  latitude: shipment.origin.latitude,
+                  longitude: shipment.origin.longitude,
+                }
+              : undefined
+          }
           onBack={() => setStep(2)}
           onConfirm={(pos) => void handleSubmit(pos)}
         />
       )}
 
       {step === 4 && (
-        <Card className="space-y-4 border-emerald-300 bg-emerald-50 text-center">
-          <CheckCircle2 className="mx-auto size-12 text-emerald-600" />
+        <Card className="space-y-4 border-emerald-300 bg-emerald-50/90 p-6 text-center">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
+            <CheckCircle2 className="size-8" aria-hidden="true" />
+          </div>
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-emerald-950">
+            <h2 className="text-lg font-extrabold text-emerald-950">
               {t("successTitle")}
             </h2>
-            <p className="text-sm text-emerald-800">{t("successDesc")}</p>
+            <p className="text-sm font-medium text-emerald-900">
+              {t("successDesc")}
+            </p>
           </div>
-          <Button type="button" variant="primary" className="w-full">
-            <Link href={`/shipments/${id}`} className="w-full">
-              {t("viewShipment")}
-            </Link>
-          </Button>
+          <Link
+            href={`/shipments/${id}`}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-5 text-sm font-bold text-white shadow-xs hover:bg-[#1E293B]"
+          >
+            {t("viewShipment")}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         </Card>
       )}
 
@@ -290,6 +374,6 @@ export default function PickupWizardPage({
           onCancel={() => setScannerOpen(false)}
         />
       )}
-    </div>
+    </section>
   );
 }

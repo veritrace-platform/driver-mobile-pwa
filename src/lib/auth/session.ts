@@ -82,4 +82,3 @@ export function subscribeAccessSession(listener: SessionListener): () => void {
     listeners.delete(listener);
   };
 }
-

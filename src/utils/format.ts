@@ -37,4 +37,3 @@ export function formatDistance(meters: number): string {
   }
   return `${Math.round(meters)} m`;
 }
-

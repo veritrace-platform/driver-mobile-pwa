@@ -7,6 +7,7 @@ import {
   PackageCheck,
   Settings,
   ShieldAlert,
+  ThermometerSnowflake,
   Truck,
   WifiOff,
   X,
@@ -115,36 +116,39 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const userId = user?.id ?? null;
+  const userRole = user?.role ?? null;
+
   useEffect(() => {
     if (isHydrating) {
       return;
     }
 
-    if (!user && !isLoginRoute) {
+    if (!userRole && !isLoginRoute) {
       router.replace("/login");
       return;
     }
 
-    if (user) {
+    if (userRole) {
       if (isLoginRoute) {
-        if (user.role === "DRIVER") {
+        if (userRole === "DRIVER") {
           router.replace("/");
-        } else if (user.role === "WAREHOUSE_MANAGER" || user.role === "ADMIN") {
+        } else if (userRole === "WAREHOUSE_MANAGER" || userRole === "ADMIN") {
           router.replace("/receive");
         }
-      } else if (user.role === "DRIVER" && pathname === "/receive") {
+      } else if (userRole === "DRIVER" && pathname === "/receive") {
         router.replace("/");
       } else if (
-        (user.role === "WAREHOUSE_MANAGER" || user.role === "ADMIN") &&
+        (userRole === "WAREHOUSE_MANAGER" || userRole === "ADMIN") &&
         pathname === "/"
       ) {
         router.replace("/receive");
       }
     }
-  }, [isHydrating, isLoginRoute, pathname, router, user]);
+  }, [isHydrating, isLoginRoute, pathname, router, userRole]);
 
   useEffect(() => {
-    if (!user || !isOnline) {
+    if (!userId || !isOnline) {
       realtimeRef.current?.disconnect();
       realtimeRef.current = null;
       return;
@@ -168,7 +172,7 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
       client.disconnect();
       realtimeRef.current = null;
     };
-  }, [isOnline, queryClient, user]);
+  }, [isOnline, queryClient, userId]);
 
   const incidentsSummaryQuery = useQuery({
     queryKey: queryKeys.telemetry.incidentsSummary(),
@@ -231,8 +235,11 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
   if (isHydrating || !user) {
     return (
       <PwaSessionContext.Provider value={ctxValue}>
-        <div className="flex min-h-dvh items-center justify-center p-6 text-sm text-slate-500">
-          {t("loading")}
+        <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#F8FAFC] p-6 text-sm font-semibold text-slate-600">
+          <div className="flex size-12 animate-pulse items-center justify-center rounded-2xl bg-[#0F172A] text-white shadow-sm">
+            <ThermometerSnowflake className="size-6" aria-hidden="true" />
+          </div>
+          <span>{t("loading")}</span>
         </div>
       </PwaSessionContext.Provider>
     );
@@ -244,20 +251,26 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
       process.env.NEXT_PUBLIC_DASHBOARD_URL || "http://localhost:8001";
     return (
       <PwaSessionContext.Provider value={ctxValue}>
-        <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
-          <ShieldAlert className="size-10 text-amber-600" />
-          <h1 className="text-lg font-bold">{t("unsupportedRoleTitle")}</h1>
-          <p className="text-sm text-slate-600">{t("unsupportedRoleDesc")}</p>
+        <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 bg-[#F8FAFC] p-6 text-center">
+          <div className="flex size-14 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-600">
+            <ShieldAlert className="size-7" aria-hidden="true" />
+          </div>
+          <h1 className="text-lg font-extrabold text-slate-900">
+            {t("unsupportedRoleTitle")}
+          </h1>
+          <p className="text-sm leading-relaxed text-slate-600">
+            {t("unsupportedRoleDesc")}
+          </p>
           <a
             href={dashboardUrl}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0F172A] px-5 text-sm font-bold text-white shadow-xs hover:bg-[#1E293B]"
           >
             {t("openDashboard")}
           </a>
           <button
             type="button"
             onClick={() => void logout()}
-            className="text-xs font-semibold text-slate-500 underline"
+            className="inline-flex min-h-11 items-center px-4 text-xs font-bold text-slate-600 underline"
           >
             {t("logout")}
           </button>
@@ -268,65 +281,95 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
 
   const openAlerts = incidentsSummaryQuery.data?.open_count ?? 0;
   const homeHref = user.role === "DRIVER" ? "/" : "/receive";
+  const isHomeActive =
+    pathname === "/" ||
+    pathname === "/receive" ||
+    pathname.startsWith("/shipments");
+  const isAlertsActive = pathname.startsWith("/alerts");
+  const isSettingsActive = pathname.startsWith("/settings");
 
   return (
     <PwaSessionContext.Provider value={ctxValue}>
-      <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-slate-50 pb-20">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-slate-900 px-4 py-3 text-white">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold">
-              {user.tenant.legal_name}
-            </p>
-            <p className="truncate text-xs text-slate-300">{user.full_name}</p>
-          </div>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-              realtimeStatus === "connected"
-                ? "bg-emerald-500/20 text-emerald-300"
-                : "bg-slate-700 text-slate-300",
-            )}
-          >
-            <span
+      <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-[#F8FAFC] pb-[calc(5.25rem+env(safe-area-inset-bottom))]">
+        {/* Safe-Area Sticky Control Tower Header */}
+        <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#0F172A] px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white shadow-xs">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div
+                aria-hidden="true"
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-xs"
+              >
+                <ThermometerSnowflake className="size-4.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-blue-300">
+                    {user.tenant.code}
+                  </span>
+                  <p className="truncate text-xs font-bold text-white">
+                    {user.tenant.legal_name}
+                  </p>
+                </div>
+                <p className="truncate text-xs font-medium text-slate-300">
+                  {user.full_name}
+                </p>
+              </div>
+            </div>
+
+            <output
+              aria-live="polite"
               className={cn(
-                "size-2 rounded-full",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-bold",
                 realtimeStatus === "connected"
-                  ? "bg-emerald-400"
-                  : "bg-slate-400",
+                  ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                  : "border-slate-700 bg-slate-800 text-slate-300",
               )}
-            />
-            {realtimeStatus === "connected" ? t("live") : t("offlineStatus")}
-          </span>
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2 rounded-full",
+                  realtimeStatus === "connected"
+                    ? "bg-emerald-400"
+                    : "bg-slate-400",
+                )}
+              />
+              {realtimeStatus === "connected" ? t("live") : t("offlineStatus")}
+            </output>
+          </div>
         </header>
 
         {!isOnline && (
-          <div
-            role="status"
-            className="flex items-center gap-2 bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950"
-          >
-            <WifiOff className="size-4 shrink-0" />
+          <output className="flex items-center gap-2.5 border-b border-amber-300 bg-amber-100 px-4 py-2.5 text-xs font-bold text-amber-950">
+            <WifiOff
+              className="size-4 shrink-0 text-amber-700"
+              aria-hidden="true"
+            />
             <span>{t("offlineBanner")}</span>
-          </div>
+          </output>
         )}
 
         {bannerAlert && (
           <div
             role="alert"
-            className="flex items-start justify-between gap-3 bg-red-600 px-4 py-3 text-white"
+            className="flex items-center justify-between gap-3 border-b border-rose-700 bg-rose-600 px-4 py-3 text-white shadow-sm"
           >
             <Link
               href={`/shipments/${bannerAlert.event.shipment_id}`}
-              className="flex flex-1 items-start gap-2.5"
+              className="flex min-w-0 flex-1 items-start gap-2.5"
               onClick={() => setBannerAlert(null)}
             >
-              <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-              <div className="text-xs">
-                <p className="font-bold">
+              <AlertTriangle
+                className="mt-0.5 size-5 shrink-0"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 text-xs">
+                <p className="font-extrabold">
                   {bannerAlert.kind === "recall"
                     ? t("recallAlertTitle")
                     : t("breachAlertTitle")}
                 </p>
-                <p className="font-mono">
+                <p className="truncate font-mono text-[11px] font-semibold text-rose-100">
                   {formatSscc(bannerAlert.event.sscc)}
                 </p>
               </div>
@@ -334,68 +377,77 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setBannerAlert(null)}
-              className="flex size-9 items-center justify-center rounded-lg bg-white/15"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25"
               aria-label={t("dismiss")}
             >
-              <X className="size-4" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
         )}
 
         <main className="flex-1 p-4">{children}</main>
 
-        <nav className="fixed right-0 bottom-0 left-0 z-30 mx-auto flex max-w-lg border-t bg-white px-2 py-1.5 shadow-lg">
-          <Link
-            href={homeHref}
-            className={cn(
-              "flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold",
-              pathname === "/" ||
-                pathname === "/receive" ||
-                pathname.startsWith("/shipments")
-                ? "text-blue-600"
-                : "text-slate-500",
-            )}
-          >
-            {user.role === "DRIVER" ? (
-              <Truck className="size-5" />
-            ) : (
-              <PackageCheck className="size-5" />
-            )}
-            <span>
-              {user.role === "DRIVER" ? t("navAssignments") : t("navReceive")}
-            </span>
-          </Link>
-
-          <Link
-            href="/alerts"
-            className={cn(
-              "relative flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold",
-              pathname.startsWith("/alerts")
-                ? "text-blue-600"
-                : "text-slate-500",
-            )}
-          >
-            <Bell className="size-5" />
-            {openAlerts > 0 && (
-              <span className="absolute top-1 right-1/3 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">
-                {openAlerts}
+        {/* Safe-Area Bottom Navigation Bar */}
+        <nav
+          aria-label="Primary Bottom Navigation"
+          className="fixed right-0 bottom-0 left-0 z-30 mx-auto max-w-lg border-t border-slate-200/90 bg-white/95 px-2.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgb(15_23_42/0.06)] backdrop-blur-md"
+        >
+          <div className="grid grid-cols-3 gap-2">
+            <Link
+              href={homeHref}
+              aria-current={isHomeActive ? "page" : undefined}
+              className={cn(
+                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-bold transition-colors",
+                isHomeActive
+                  ? "bg-blue-50 text-[#2563EB]"
+                  : "text-slate-600 hover:bg-slate-100/80",
+              )}
+            >
+              {user.role === "DRIVER" ? (
+                <Truck className="size-5" aria-hidden="true" />
+              ) : (
+                <PackageCheck className="size-5" aria-hidden="true" />
+              )}
+              <span className="truncate">
+                {user.role === "DRIVER" ? t("navAssignments") : t("navReceive")}
               </span>
-            )}
-            <span>{t("navAlerts")}</span>
-          </Link>
+            </Link>
 
-          <Link
-            href="/settings"
-            className={cn(
-              "flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold",
-              pathname.startsWith("/settings")
-                ? "text-blue-600"
-                : "text-slate-500",
-            )}
-          >
-            <Settings className="size-5" />
-            <span>{t("navSettings")}</span>
-          </Link>
+            <Link
+              href="/alerts"
+              aria-current={isAlertsActive ? "page" : undefined}
+              className={cn(
+                "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-bold transition-colors",
+                isAlertsActive
+                  ? "bg-blue-50 text-[#2563EB]"
+                  : "text-slate-600 hover:bg-slate-100/80",
+              )}
+            >
+              <div className="relative">
+                <Bell className="size-5" aria-hidden="true" />
+                {openAlerts > 0 && (
+                  <span className="absolute -top-1.5 -right-3 inline-flex min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
+                    {openAlerts}
+                  </span>
+                )}
+              </div>
+              <span className="truncate">{t("navAlerts")}</span>
+            </Link>
+
+            <Link
+              href="/settings"
+              aria-current={isSettingsActive ? "page" : undefined}
+              className={cn(
+                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-bold transition-colors",
+                isSettingsActive
+                  ? "bg-blue-50 text-[#2563EB]"
+                  : "text-slate-600 hover:bg-slate-100/80",
+              )}
+            >
+              <Settings className="size-5" aria-hidden="true" />
+              <span className="truncate">{t("navSettings")}</span>
+            </Link>
+          </div>
         </nav>
       </div>
     </PwaSessionContext.Provider>

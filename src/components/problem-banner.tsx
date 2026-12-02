@@ -4,6 +4,7 @@ import { AlertCircle, Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { ApiProblem } from "@/lib/api/errors";
+import { cn } from "@/lib/utils";
 
 const KNOWN_ERROR_CODES = new Set([
   "VALIDATION_FAILED",
@@ -82,33 +83,44 @@ export function ProblemBanner({
   return (
     <div
       role="alert"
-      className={`rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-900 ${className ?? ""}`}
+      className={cn(
+        "rounded-2xl border border-rose-200/90 bg-rose-50/90 p-4 text-sm text-rose-950 shadow-2xs",
+        className,
+      )}
     >
-      <div className="flex items-start gap-2.5">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-600" />
-        <div className="flex-1 space-y-1.5">
-          <p className="font-medium">{message}</p>
+      <div className="flex items-start gap-3">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+          <AlertCircle className="size-4" aria-hidden="true" />
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="space-y-1">
+            <span className="inline-block rounded-md border border-rose-200 bg-white/80 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-700">
+              {problem.code}
+            </span>
+            <p className="text-sm font-semibold leading-snug">{message}</p>
+          </div>
+
           {showTraceId && problem.trace_id && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-red-700">
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-rose-800">
               <span>
                 {tApp("traceId")}:{" "}
-                <code className="rounded bg-red-100 px-1.5 py-0.5 font-mono">
+                <code className="rounded-md bg-rose-100 px-1.5 py-0.5 font-mono text-[11px] font-bold">
                   {problem.trace_id}
                 </code>
               </span>
               <button
                 type="button"
                 onClick={copyTraceId}
-                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-800"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-800 active:bg-rose-50"
               >
                 {copied ? (
                   <>
-                    <Check className="size-3" />
+                    <Check className="size-3.5" aria-hidden="true" />
                     {tApp("copied")}
                   </>
                 ) : (
                   <>
-                    <Copy className="size-3" />
+                    <Copy className="size-3.5" aria-hidden="true" />
                     {tApp("copy")}
                   </>
                 )}
@@ -120,4 +132,3 @@ export function ProblemBanner({
     </div>
   );
 }
-

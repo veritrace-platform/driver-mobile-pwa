@@ -1,8 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Bell, RefreshCw, ShieldAlert } from "lucide-react";
+import {
+  ArrowRight,
+  Bell,
+  CheckCircle2,
+  RefreshCw,
+  ShieldAlert,
+  Thermometer,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 import { ProblemBanner } from "@/components/problem-banner";
 import { usePwaSession } from "@/components/pwa-shell";
 import {
@@ -16,6 +24,7 @@ import { apiClient } from "@/lib/api/client";
 import { isApiError, unwrap } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query-client";
 import { formatSscc } from "@/lib/gs1/sscc";
+import { cn } from "@/lib/utils";
 import { formatDateTime, formatTemperature } from "@/utils/format";
 
 export default function PwaAlertsPage() {
@@ -23,6 +32,8 @@ export default function PwaAlertsPage() {
   const locale = useLocale();
   const t = useTranslations("alerts");
   const tStatus = useTranslations("status");
+
+  const [filter, setFilter] = useState<"ALL" | "OPEN" | "RECALLED">("ALL");
 
   const incidentsQuery = useQuery({
     queryKey: queryKeys.telemetry.incidents({ limit: 30 }),
@@ -48,14 +59,36 @@ export default function PwaAlertsPage() {
 
   const incidents = incidentsQuery.data?.items ?? [];
   const recalls = recallsQuery.data?.items ?? [];
+  const openCount = useMemo(
+    () => incidents.filter((i) => i.ended_at === null).length,
+    [incidents],
+  );
+  const visibleIncidents = useMemo(
+    () =>
+      filter === "OPEN"
+        ? incidents.filter((i) => i.ended_at === null)
+        : filter === "RECALLED"
+          ? []
+          : incidents,
+    [filter, incidents],
+  );
+  const visibleRecalls = filter === "OPEN" ? [] : recalls;
+
   const problem = isApiError(incidentsQuery.error)
     ? incidentsQuery.error.problem
     : null;
 
   return (
-    <div className="space-y-4">
+    <section className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-slate-900">{t("title")}</h1>
+        <div>
+          <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
+            COLD-CHAIN MONITOR
+          </span>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+            {t("title")}
+          </h1>
+        </div>
         <Button
           type="button"
           variant="outline"
@@ -67,92 +100,192 @@ export default function PwaAlertsPage() {
           }}
         >
           <RefreshCw
-            className={`size-4 ${incidentsQuery.isFetching ? "animate-spin" : ""}`}
+            className={cn(
+              "size-4",
+              incidentsQuery.isFetching && "animate-spin",
+            )}
+            aria-hidden="true"
           />
           {t("refresh")}
         </Button>
       </div>
 
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+          <p className="text-xs font-semibold text-slate-500">
+            {tStatus("BREACH_OPEN")}
+          </p>
+          <p
+            className={cn(
+              "mt-1 font-mono text-2xl font-extrabold",
+              openCount > 0 ? "text-rose-600" : "text-emerald-600",
+            )}
+          >
+            {openCount}
+          </p>
+        </div>
+        <div
+          className={cn(
+            "rounded-2xl border p-3.5 shadow-xs",
+            recalls.length > 0
+              ? "border-rose-300 bg-rose-50"
+              : "border-slate-200/90 bg-white",
+          )}
+        >
+          <p
+            className={cn(
+              "text-xs font-semibold",
+              recalls.length > 0 ? "text-rose-700" : "text-slate-500",
+            )}
+          >
+            {tStatus("RECALLED")}
+          </p>
+          <p
+            className={cn(
+              "mt-1 font-mono text-2xl font-extrabold",
+              recalls.length > 0 ? "text-rose-700" : "text-slate-900",
+            )}
+          >
+            {recalls.length}
+          </p>
+        </div>
+      </div>
+
+      {/* Filter Pill Bar (>=44px height) */}
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs">
+        {(
+          [
+            { id: "ALL", label: `All (${incidents.length + recalls.length})` },
+            { id: "OPEN", label: `${tStatus("BREACH_OPEN")} (${openCount})` },
+            {
+              id: "RECALLED",
+              label: `${tStatus("RECALLED")} (${recalls.length})`,
+            },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setFilter(tab.id)}
+            className={cn(
+              "min-h-11 truncate rounded-xl px-2 text-xs font-bold transition-colors",
+              filter === tab.id
+                ? "bg-[#0F172A] text-white shadow-2xs"
+                : "text-slate-600 hover:bg-slate-100",
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       <ProblemBanner problem={problem} />
 
-      {recalls.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-red-700">
-            <ShieldAlert className="size-4" />
+      {visibleRecalls.length > 0 && (
+        <div className="space-y-2.5">
+          <h2 className="flex items-center gap-2 text-xs font-extrabold tracking-wider text-rose-700 uppercase">
+            <ShieldAlert className="size-4" aria-hidden="true" />
             {t("recallsTitle")}
           </h2>
-          {recalls.map((s) => (
-            <Card key={s.id} className="border-red-300 bg-red-50">
-              <Link href={`/shipments/${s.id}`} className="block space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-bold text-red-900">
-                    {formatSscc(s.sscc)}
-                  </span>
-                  <ShipmentStatusBadge
-                    status={s.status}
-                    label={tStatus(s.status)}
-                  />
+          {visibleRecalls.map((s) => (
+            <Card
+              key={s.id}
+              className="border-2 border-rose-400 bg-rose-50/90 p-0"
+            >
+              <Link
+                href={`/shipments/${s.id}`}
+                className="flex items-center justify-between gap-3 p-4 active:bg-rose-100/70"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm font-extrabold text-rose-950">
+                      {formatSscc(s.sscc)}
+                    </span>
+                    <ShipmentStatusBadge
+                      status={s.status}
+                      label={tStatus(s.status)}
+                    />
+                  </div>
+                  <p className="truncate text-xs font-semibold text-rose-900">
+                    {s.product.name} ·{" "}
+                    <span className="font-mono">{s.lot.lot_number}</span>
+                  </p>
                 </div>
-                <p className="text-xs text-red-900">
-                  {s.product.name} ({s.lot.lot_number})
-                </p>
+                <ArrowRight
+                  className="size-4 shrink-0 text-rose-700"
+                  aria-hidden="true"
+                />
               </Link>
             </Card>
           ))}
         </div>
       )}
 
-      <div className="space-y-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800">
-          <Bell className="size-4" />
-          {t("incidentsTitle")}
-        </h2>
+      {filter !== "RECALLED" && (
+        <div className="space-y-2.5">
+          <h2 className="flex items-center gap-2 text-xs font-extrabold tracking-wider text-slate-600 uppercase">
+            <Bell className="size-4 text-[#2563EB]" aria-hidden="true" />
+            {t("incidentsTitle")}
+          </h2>
 
-        {incidents.length === 0 && recalls.length === 0 ? (
-          <Card className="py-12 text-center">
-            <AlertTriangle className="mx-auto mb-2 size-8 text-slate-400" />
-            <p className="text-sm text-slate-500">{t("empty")}</p>
-          </Card>
-        ) : (
-          incidents.map((inc) => {
-            const isOpen = inc.ended_at === null;
-            return (
-              <Card key={inc.id}>
-                <Link
-                  href={`/shipments/${inc.shipment_id}`}
-                  className="block space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-bold text-slate-900">
-                      {formatSscc(inc.sscc)}
-                    </span>
-                    <BreachStateBadge
-                      open={isOpen}
-                      label={
-                        isOpen
-                          ? tStatus("BREACH_OPEN")
-                          : tStatus("BREACH_RESOLVED")
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600">
-                      {inc.product_name} ({inc.lot_number})
-                    </span>
-                    <span className="font-mono font-bold text-red-700">
-                      {formatTemperature(inc.extreme_temperature_celsius)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500">
-                    {formatDateTime(inc.started_at, locale).display}
-                  </p>
-                </Link>
-              </Card>
-            );
-          })
-        )}
-      </div>
-    </div>
+          {visibleIncidents.length === 0 && visibleRecalls.length === 0 ? (
+            <Card className="py-14 text-center">
+              <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                <CheckCircle2 className="size-6" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-bold text-slate-800">{t("empty")}</p>
+            </Card>
+          ) : (
+            visibleIncidents.map((inc) => {
+              const isOpen = inc.ended_at === null;
+              return (
+                <Card key={inc.id} className="p-0">
+                  <Link
+                    href={`/shipments/${inc.shipment_id}`}
+                    className="block space-y-2.5 p-4 active:bg-slate-50"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-mono text-sm font-extrabold text-slate-900">
+                        {formatSscc(inc.sscc)}
+                      </span>
+                      <BreachStateBadge
+                        open={isOpen}
+                        label={
+                          isOpen
+                            ? tStatus("BREACH_OPEN")
+                            : tStatus("BREACH_RESOLVED")
+                        }
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                      <span className="truncate font-semibold text-slate-700">
+                        {inc.product_name} (
+                        <span className="font-mono">{inc.lot_number}</span>)
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 font-mono text-xs font-extrabold text-rose-700">
+                        <Thermometer className="size-3" aria-hidden="true" />
+                        {formatTemperature(inc.extreme_temperature_celsius)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                      <span>
+                        {formatDateTime(inc.started_at, locale).display}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-bold text-[#2563EB]">
+                        {t("viewShipment")}
+                        <ArrowRight className="size-3" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </Link>
+                </Card>
+              );
+            })
+          )}
+        </div>
+      )}
+    </section>
   );
 }
-
