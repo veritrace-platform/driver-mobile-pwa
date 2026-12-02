@@ -33,12 +33,12 @@ The current scaffold does not require environment variables. Add a local `.env.l
 
 ## Available scripts
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | Start the development server |
-| `pnpm build` | Create a production build |
-| `pnpm start` | Serve the production build |
-| `pnpm lint` | Run Next.js ESLint checks |
+| Command      | Purpose                      |
+| ------------ | ---------------------------- |
+| `pnpm dev`   | Start the development server |
+| `pnpm build` | Create a production build    |
+| `pnpm start` | Serve the production build   |
+| `pnpm lint`  | Run Next.js ESLint checks    |
 
 ## Run with the enterprise dashboard
 
@@ -80,14 +80,14 @@ public/
 
 ## Driver routes
 
-| Route | Purpose |
-| --- | --- |
-| `/driver` | Driver home |
-| `/driver/trip` | Trip workflow |
-| `/driver/scan` | Scan workflow |
-| `/driver/handover` | Handover workflow |
-| `/driver/alerts` | Driver alerts |
-| `/[locale]/shipments/[id]` | Shipment details |
+| Route                      | Purpose           |
+| -------------------------- | ----------------- |
+| `/driver`                  | Driver home       |
+| `/driver/trip`             | Trip workflow     |
+| `/driver/scan`             | Scan workflow     |
+| `/driver/handover`         | Handover workflow |
+| `/driver/alerts`           | Driver alerts     |
+| `/[locale]/shipments/[id]` | Shipment details  |
 
 Routes are scaffolded and should be considered work in progress until their data, device, and offline flows are implemented.
 
