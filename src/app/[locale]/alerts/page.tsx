@@ -8,6 +8,7 @@ import {
   RefreshCw,
   ShieldAlert,
   Thermometer,
+  TrendingUp,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -19,6 +20,12 @@ import {
 } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  useColdChainFormat,
+  useNow,
+  useWarningsQuery,
+  WarningOutcomeBadge,
+} from "@/features/cold-chain";
 import { Link } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import { isApiError, unwrap } from "@/lib/api/errors";
@@ -27,13 +34,17 @@ import { formatSscc } from "@/lib/gs1/sscc";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatTemperature } from "@/utils/format";
 
+type Filter = "ALL" | "OPEN" | "WARNINGS" | "RECALLED";
+
 export default function PwaAlertsPage() {
   const { user, isOnline } = usePwaSession();
   const locale = useLocale();
   const t = useTranslations("alerts");
   const tStatus = useTranslations("status");
 
-  const [filter, setFilter] = useState<"ALL" | "OPEN" | "RECALLED">("ALL");
+  const [filter, setFilter] = useState<Filter>("ALL");
+  const format = useColdChainFormat();
+  const now = useNow(15_000);
 
   const incidentsQuery = useQuery({
     queryKey: queryKeys.telemetry.incidents({ limit: 30 }),
@@ -57,22 +68,38 @@ export default function PwaAlertsPage() {
     enabled: Boolean(user && isOnline),
   });
 
+  const warningsQuery = useWarningsQuery(
+    { limit: 30 },
+    Boolean(user && isOnline),
+  );
+
   const incidents = incidentsQuery.data?.items ?? [];
+  const warnings = warningsQuery.data?.items ?? [];
   const recalls = recallsQuery.data?.items ?? [];
   const openCount = useMemo(
     () => incidents.filter((i) => i.ended_at === null).length,
     [incidents],
   );
-  const visibleIncidents = useMemo(
-    () =>
-      filter === "OPEN"
-        ? incidents.filter((i) => i.ended_at === null)
-        : filter === "RECALLED"
-          ? []
-          : incidents,
-    [filter, incidents],
-  );
-  const visibleRecalls = filter === "OPEN" ? [] : recalls;
+  const openWarningCount = warnings.filter((w) => w.outcome === null).length;
+  const visibleIncidents =
+    filter === "OPEN"
+      ? incidents.filter((i) => i.ended_at === null)
+      : filter === "ALL"
+        ? incidents
+        : [];
+  const visibleRecalls =
+    filter === "ALL" || filter === "RECALLED" ? recalls : [];
+  // Among all alerts only the open warnings count as news; the closed ones have a tab of their own.
+  const visibleWarnings =
+    filter === "WARNINGS"
+      ? warnings
+      : filter === "ALL" || filter === "OPEN"
+        ? warnings.filter((w) => w.outcome === null)
+        : [];
+  const isEmpty =
+    visibleIncidents.length === 0 &&
+    visibleRecalls.length === 0 &&
+    visibleWarnings.length === 0;
 
   const problem = isApiError(incidentsQuery.error)
     ? incidentsQuery.error.problem
@@ -97,6 +124,7 @@ export default function PwaAlertsPage() {
           onClick={() => {
             void incidentsQuery.refetch();
             void recallsQuery.refetch();
+            void warningsQuery.refetch();
           }}
         >
           <RefreshCw
@@ -111,7 +139,20 @@ export default function PwaAlertsPage() {
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
+          <p className="text-xs font-semibold text-slate-500">
+            {t("warningsTitle")}
+          </p>
+          <p
+            className={cn(
+              "mt-1 font-mono text-2xl font-extrabold",
+              openWarningCount > 0 ? "text-amber-700" : "text-emerald-600",
+            )}
+          >
+            {openWarningCount}
+          </p>
+        </div>
         <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs">
           <p className="text-xs font-semibold text-slate-500">
             {tStatus("BREACH_OPEN")}
@@ -153,15 +194,13 @@ export default function PwaAlertsPage() {
       </div>
 
       {/* Filter Pill Bar (>=44px height) */}
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs">
+      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs">
         {(
           [
-            { id: "ALL", label: `All (${incidents.length + recalls.length})` },
-            { id: "OPEN", label: `${tStatus("BREACH_OPEN")} (${openCount})` },
-            {
-              id: "RECALLED",
-              label: `${tStatus("RECALLED")} (${recalls.length})`,
-            },
+            { id: "ALL", label: t("filterAll") },
+            { id: "OPEN", label: t("filterOpen") },
+            { id: "WARNINGS", label: t("filterWarnings") },
+            { id: "RECALLED", label: t("filterRecalled") },
           ] as const
         ).map((tab) => (
           <button
@@ -169,7 +208,7 @@ export default function PwaAlertsPage() {
             type="button"
             onClick={() => setFilter(tab.id)}
             className={cn(
-              "min-h-11 truncate rounded-xl px-2 text-xs font-bold transition-colors",
+              "min-h-11 truncate rounded-xl px-1 text-xs font-bold transition-colors",
               filter === tab.id
                 ? "bg-[#0F172A] text-white shadow-2xs"
                 : "text-slate-600 hover:bg-slate-100",
@@ -222,68 +261,112 @@ export default function PwaAlertsPage() {
         </div>
       )}
 
-      {filter !== "RECALLED" && (
+      {visibleWarnings.length > 0 && (
+        <div className="space-y-2.5">
+          <h2 className="flex items-center gap-2 text-xs font-extrabold text-amber-800">
+            <TrendingUp className="size-4" aria-hidden="true" />
+            {t("warningsTitle")}
+          </h2>
+          {visibleWarnings.map((warning) => (
+            <Card
+              key={warning.id}
+              className={cn(
+                "p-0",
+                warning.outcome === null && "border-2 border-amber-400",
+              )}
+            >
+              <Link
+                href={`/shipments/${warning.shipment_id}`}
+                className="block space-y-2.5 p-4 active:bg-slate-50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-mono text-sm font-extrabold text-slate-900">
+                    {formatSscc(warning.sscc)}
+                  </span>
+                  <WarningOutcomeBadge outcome={warning.outcome} />
+                </div>
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950">
+                  {warning.outcome === null
+                    ? format.expectation(warning, now)
+                    : format.outcome(warning)}
+                </p>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
+                  <span className="truncate">
+                    {warning.product_name} (
+                    <span className="font-mono">{warning.lot_number}</span>)
+                  </span>
+                  <span className="shrink-0">
+                    {formatDateTime(warning.issued_at, locale).display}
+                  </span>
+                </div>
+              </Link>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {isEmpty && (
+        <Card className="py-14 text-center">
+          <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="size-6" aria-hidden="true" />
+          </div>
+          <p className="text-sm font-bold text-slate-800">{t("empty")}</p>
+        </Card>
+      )}
+
+      {visibleIncidents.length > 0 && (
         <div className="space-y-2.5">
           <h2 className="flex items-center gap-2 text-xs font-extrabold tracking-wider text-slate-600 uppercase">
             <Bell className="size-4 text-[#2563EB]" aria-hidden="true" />
             {t("incidentsTitle")}
           </h2>
 
-          {visibleIncidents.length === 0 && visibleRecalls.length === 0 ? (
-            <Card className="py-14 text-center">
-              <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-                <CheckCircle2 className="size-6" aria-hidden="true" />
-              </div>
-              <p className="text-sm font-bold text-slate-800">{t("empty")}</p>
-            </Card>
-          ) : (
-            visibleIncidents.map((inc) => {
-              const isOpen = inc.ended_at === null;
-              return (
-                <Card key={inc.id} className="p-0">
-                  <Link
-                    href={`/shipments/${inc.shipment_id}`}
-                    className="block space-y-2.5 p-4 active:bg-slate-50"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-mono text-sm font-extrabold text-slate-900">
-                        {formatSscc(inc.sscc)}
-                      </span>
-                      <BreachStateBadge
-                        open={isOpen}
-                        label={
-                          isOpen
-                            ? tStatus("BREACH_OPEN")
-                            : tStatus("BREACH_RESOLVED")
-                        }
-                      />
-                    </div>
+          {visibleIncidents.map((inc) => {
+            const isOpen = inc.ended_at === null;
+            return (
+              <Card key={inc.id} className="p-0">
+                <Link
+                  href={`/shipments/${inc.shipment_id}`}
+                  className="block space-y-2.5 p-4 active:bg-slate-50"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-mono text-sm font-extrabold text-slate-900">
+                      {formatSscc(inc.sscc)}
+                    </span>
+                    <BreachStateBadge
+                      open={isOpen}
+                      label={
+                        isOpen
+                          ? tStatus("BREACH_OPEN")
+                          : tStatus("BREACH_RESOLVED")
+                      }
+                    />
+                  </div>
 
-                    <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
-                      <span className="truncate font-semibold text-slate-700">
-                        {inc.product_name} (
-                        <span className="font-mono">{inc.lot_number}</span>)
-                      </span>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 font-mono text-xs font-extrabold text-rose-700">
-                        <Thermometer className="size-3" aria-hidden="true" />
-                        {formatTemperature(inc.extreme_temperature_celsius)}
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                    <span className="truncate font-semibold text-slate-700">
+                      {inc.product_name} (
+                      <span className="font-mono">{inc.lot_number}</span>)
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 font-mono text-xs font-extrabold text-rose-700">
+                      <Thermometer className="size-3" aria-hidden="true" />
+                      {formatTemperature(inc.extreme_temperature_celsius)}
+                    </span>
+                  </div>
 
-                    <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-                      <span>
-                        {formatDateTime(inc.started_at, locale).display}
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-bold text-[#2563EB]">
-                        {t("viewShipment")}
-                        <ArrowRight className="size-3" aria-hidden="true" />
-                      </span>
-                    </div>
-                  </Link>
-                </Card>
-              );
-            })
-          )}
+                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span>
+                      {formatDateTime(inc.started_at, locale).display}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-bold text-[#2563EB]">
+                      {t("viewShipment")}
+                      <ArrowRight className="size-3" aria-hidden="true" />
+                    </span>
+                  </div>
+                </Link>
+              </Card>
+            );
+          })}
         </div>
       )}
     </section>

@@ -37,7 +37,9 @@
     "unsupportedRoleTitle": "Use the Enterprise Dashboard",
     "unsupportedRoleDesc": "This PWA is for drivers and dock receivers. Please open the Enterprise Dashboard for your role.",
     "openDashboard": "Open Enterprise Dashboard",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "warningClearedTitle": "The temperature is no longer heading for its bound",
+    "warningAdvice": "{trend}. Check the reefer now."
   },
   "login": {
     "title": "VeriTrace Driver & Dock",
@@ -174,12 +176,17 @@
     "scanAnother": "Receive Another Pallet"
   },
   "alerts": {
-    "title": "Cold-Chain & Recall Alerts",
+    "title": "Alerts and recalls",
     "refresh": "Refresh",
     "empty": "No active alerts or incidents.",
     "recallsTitle": "Recalled Shipments",
     "incidentsTitle": "Breach Incidents",
-    "viewShipment": "Open shipment"
+    "viewShipment": "Open shipment",
+    "warningsTitle": "Early warnings",
+    "filterAll": "All",
+    "filterOpen": "Open",
+    "filterWarnings": "Forecast",
+    "filterRecalled": "Recalled"
   },
   "settings": {
     "title": "Settings",
@@ -236,6 +243,66 @@
       "NON_NUMERIC": "Digits only.",
       "CHECK_DIGIT": "Invalid GS1 check digit.",
       "PREFIX_MISMATCH": "Prefix mismatch."
+    }
+  },
+  "coldChain": {
+    "duration": {
+      "hoursMinutes": "{hours} h {minutes} min",
+      "minutesSeconds": "{minutes} min {seconds} s",
+      "seconds": "{seconds} s",
+      "hours": "{hours} h",
+      "minutes": "{minutes} min"
+    },
+    "trend": {
+      "rising": "rising {slope} °C/min",
+      "falling": "falling {slope} °C/min"
+    },
+    "expectation": {
+      "inMinutes": "{bound} expected in {minutes} min",
+      "now": "{bound} expected now"
+    },
+    "outcome": {
+      "OPEN": "Open",
+      "BREACHED": "Breach followed",
+      "CLEARED": "Risk cleared",
+      "INCONCLUSIVE": "Inconclusive"
+    },
+    "outcomeWithLead": "Breach followed, {duration} of warning",
+    "shelfLifeStatus": {
+      "INTACT": "Intact",
+      "REDUCED": "Shortened",
+      "EXPIRED": "Used up"
+    },
+    "chart": {
+      "temperature": "Temperature",
+      "forecast": "Forecast",
+      "warnings": "Early warnings",
+      "breach": "Breach",
+      "predictedExcursion": "{bound} expected at {time}",
+      "closedWarning": "Early warning: {outcome}",
+      "lowest": "Lowest",
+      "average": "Average",
+      "highest": "Highest",
+      "outOfRange": "Out of bounds",
+      "readingCount": "{count, plural, one {# reading} other {# readings}}",
+      "ariaLabel": "Temperature chart from {min} to {max}, allowed range {lower} to {upper}"
+    },
+    "exposure": {
+      "aboveMax": "Time above {bound}",
+      "estimatedExpiration": "Estimated expiration",
+      "labelExpiration": "On the label: {date}",
+      "loss": "Shelf life lost",
+      "lossValue": "{hours} h ({percent}%)",
+      "remaining": "Remaining",
+      "remainingValue": "{days} d {hours} h",
+      "remainingNone": "Estimated shelf life used up",
+      "highest": "Highest temperature"
+    },
+    "shipmentWarnings": {
+      "openDetail": "{trend}, {temperature} at {time}. Check the reefer before the goods leave their bounds.",
+      "history": "Closed early warnings ({count})",
+      "historyItem": "{time} · bound {bound}",
+      "leadTime": "{duration} of warning"
     }
   }
 }

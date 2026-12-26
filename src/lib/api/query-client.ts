@@ -43,6 +43,17 @@ export const queryKeys = {
       } = {},
     ) => ["telemetry", "incidents", params] as const,
     incidentsSummary: () => ["telemetry", "incidentsSummary", {}] as const,
+    warnings: (
+      params: {
+        state?: "open" | "closed";
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) => ["telemetry", "warnings", params] as const,
+    shipmentWarnings: (sscc: string) =>
+      ["telemetry", "shipmentWarnings", { sscc }] as const,
+    thermalExposure: (sscc: string) =>
+      ["telemetry", "thermalExposure", { sscc }] as const,
   },
 } as const;
 
@@ -73,4 +84,27 @@ export function invalidateIncidentQueries(
       queryKey: queryKeys.telemetry.shipmentIncidents(sscc),
     });
   }
+}
+
+export function invalidateWarningQueries(
+  queryClient: QueryClient,
+  sscc?: string,
+) {
+  void queryClient.invalidateQueries({ queryKey: ["telemetry", "warnings"] });
+  void queryClient.invalidateQueries({
+    queryKey: sscc
+      ? queryKeys.telemetry.shipmentWarnings(sscc)
+      : ["telemetry", "shipmentWarnings"],
+  });
+}
+
+export function invalidateThermalExposureQueries(
+  queryClient: QueryClient,
+  sscc?: string,
+) {
+  void queryClient.invalidateQueries({
+    queryKey: sscc
+      ? queryKeys.telemetry.thermalExposure(sscc)
+      : ["telemetry", "thermalExposure"],
+  });
 }

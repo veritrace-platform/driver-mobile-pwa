@@ -9,6 +9,12 @@ export type NotificationBreachResolved =
   components["schemas"]["NotificationBreachResolved"];
 export type NotificationRecall = components["schemas"]["NotificationRecall"];
 export type NotificationReading = components["schemas"]["NotificationReading"];
+export type NotificationWarningIssued =
+  components["schemas"]["NotificationWarningIssued"];
+export type NotificationWarningClosed =
+  components["schemas"]["NotificationWarningClosed"];
+export type NotificationShelfLifeReduced =
+  components["schemas"]["NotificationShelfLifeReduced"];
 export type NotificationSubscription =
   components["schemas"]["NotificationSubscription"];
 export type NotificationError = components["schemas"]["NotificationError"];
@@ -53,6 +59,43 @@ export const recallDataSchema = z.object({
   reason: z.string(),
 });
 
+export const warningIssuedDataSchema = z.object({
+  warning_id: z.string(),
+  shipment_id: z.string(),
+  sscc: z.string(),
+  device_id: z.string(),
+  issued_at: z.string(),
+  bound: z.enum(["MAX", "MIN"]),
+  bound_celsius: z.number(),
+  temperature_celsius: z.number(),
+  slope_celsius_per_minute: z.number(),
+  predicted_excursion_at: z.string(),
+  product_name: z.string(),
+  gtin: z.string(),
+});
+
+export const warningClosedDataSchema = z.object({
+  warning_id: z.string(),
+  sscc: z.string(),
+  closed_at: z.string(),
+  outcome: z.enum(["BREACHED", "CLEARED", "INCONCLUSIVE"]),
+  incident_id: z.string().nullable(),
+  lead_time_seconds: z.number().nullable(),
+});
+
+export const shelfLifeReducedDataSchema = z.object({
+  shipment_id: z.string(),
+  sscc: z.string(),
+  status: z.enum(["REDUCED", "EXPIRED"]),
+  assessed_at: z.string(),
+  shelf_life_q10: z.number(),
+  label_expiration_date: z.string(),
+  estimated_expiration_date: z.string(),
+  shelf_life_loss_hours: z.number(),
+  shelf_life_loss_percent: z.number(),
+  remaining_shelf_life_hours: z.number(),
+});
+
 export const readingDataSchema = z.object({
   device_id: z.string(),
   sscc: z.string(),
@@ -81,6 +124,18 @@ export const notificationMessageSchema = z.discriminatedUnion("type", [
   envelopeSchema.extend({
     type: z.literal("cold_chain.breach_resolved"),
     data: breachResolvedDataSchema,
+  }),
+  envelopeSchema.extend({
+    type: z.literal("cold_chain.warning_issued"),
+    data: warningIssuedDataSchema,
+  }),
+  envelopeSchema.extend({
+    type: z.literal("cold_chain.warning_closed"),
+    data: warningClosedDataSchema,
+  }),
+  envelopeSchema.extend({
+    type: z.literal("cold_chain.shelf_life_reduced"),
+    data: shelfLifeReducedDataSchema,
   }),
   envelopeSchema.extend({
     type: z.literal("shipment.recalled"),

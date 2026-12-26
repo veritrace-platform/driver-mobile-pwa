@@ -2,7 +2,6 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   Bell,
   PackageCheck,
   Settings,
@@ -10,7 +9,6 @@ import {
   ThermometerSnowflake,
   Truck,
   WifiOff,
-  X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -19,10 +17,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { AlertBanner } from "@/components/alert-banner";
+import { useOpenWarningsQuery } from "@/features/cold-chain";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
@@ -36,12 +37,8 @@ import {
   subscribeAccessSession,
 } from "@/lib/auth/session";
 import { triggerAlertFeedback } from "@/lib/device/alert-feedback";
-import { formatSscc } from "@/lib/gs1/sscc";
 import { useOnlineStatus } from "@/lib/offline/connectivity";
-import type {
-  NotificationBreachConfirmed,
-  NotificationRecall,
-} from "@/lib/realtime/events";
+import { bannerReducer } from "@/lib/realtime/banner";
 import type { ReadingSubscriber } from "@/lib/realtime/subscriptions";
 import { RealtimeClient, type RealtimeStatus } from "@/lib/realtime/websocket";
 import { cn } from "@/lib/utils";
@@ -83,11 +80,11 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
   const [isHydrating, setIsHydrating] = useState(true);
   const [realtimeStatus, setRealtimeStatus] =
     useState<RealtimeStatus>("disconnected");
-  const [bannerAlert, setBannerAlert] = useState<
-    | { kind: "breach"; event: NotificationBreachConfirmed }
-    | { kind: "recall"; event: NotificationRecall }
-    | null
-  >(null);
+  const [bannerAlert, dispatchBanner] = useReducer(bannerReducer, null);
+  const dismissBanner = useCallback(
+    () => dispatchBanner({ type: "dismiss" }),
+    [],
+  );
   const realtimeRef = useRef<RealtimeClient | null>(null);
 
   const isLoginRoute = pathname === "/login";
@@ -158,11 +155,17 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
       onStatusChange: setRealtimeStatus,
       onBreachConfirmed: (event) => {
         triggerAlertFeedback(false);
-        setBannerAlert({ kind: "breach", event });
+        dispatchBanner({ type: "show", alert: { kind: "breach", event } });
       },
+      onWarningIssued: (event) => {
+        triggerAlertFeedback(false);
+        dispatchBanner({ type: "show", alert: { kind: "warning", event } });
+      },
+      onWarningClosed: (event) =>
+        dispatchBanner({ type: "warningClosed", event }),
       onShipmentRecalled: (event) => {
         triggerAlertFeedback(true);
-        setBannerAlert({ kind: "recall", event });
+        dispatchBanner({ type: "show", alert: { kind: "recall", event } });
       },
     });
     realtimeRef.current = client;
@@ -181,6 +184,8 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
     enabled: Boolean(user && isOnline),
     staleTime: 30_000,
   });
+
+  const openWarningsQuery = useOpenWarningsQuery(Boolean(user && isOnline));
 
   const subscribeTelemetry = useCallback(
     (sscc: string, cb: ReadingSubscriber) => {
@@ -279,7 +284,8 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const openAlerts = incidentsSummaryQuery.data?.open_count ?? 0;
+  const openBreaches = incidentsSummaryQuery.data?.open_count ?? 0;
+  const openAlerts = openBreaches + (openWarningsQuery.data?.items.length ?? 0);
   const homeHref = user.role === "DRIVER" ? "/" : "/receive";
   const isHomeActive =
     pathname === "/" ||
@@ -350,39 +356,7 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
         )}
 
         {bannerAlert && (
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-3 border-b border-rose-700 bg-rose-600 px-4 py-3 text-white shadow-sm"
-          >
-            <Link
-              href={`/shipments/${bannerAlert.event.shipment_id}`}
-              className="flex min-w-0 flex-1 items-start gap-2.5"
-              onClick={() => setBannerAlert(null)}
-            >
-              <AlertTriangle
-                className="mt-0.5 size-5 shrink-0"
-                aria-hidden="true"
-              />
-              <div className="min-w-0 text-xs">
-                <p className="font-extrabold">
-                  {bannerAlert.kind === "recall"
-                    ? t("recallAlertTitle")
-                    : t("breachAlertTitle")}
-                </p>
-                <p className="truncate font-mono text-[11px] font-semibold text-rose-100">
-                  {formatSscc(bannerAlert.event.sscc)}
-                </p>
-              </div>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setBannerAlert(null)}
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 hover:bg-white/25"
-              aria-label={t("dismiss")}
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          </div>
+          <AlertBanner alert={bannerAlert} onDismiss={dismissBanner} />
         )}
 
         <main className="flex-1 p-4">{children}</main>
@@ -426,7 +400,12 @@ export function PwaShell({ children }: { children: React.ReactNode }) {
               <div className="relative">
                 <Bell className="size-5" aria-hidden="true" />
                 {openAlerts > 0 && (
-                  <span className="absolute -top-1.5 -right-3 inline-flex min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
+                  <span
+                    className={cn(
+                      "absolute -top-1.5 -right-3 inline-flex min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-extrabold text-white",
+                      openBreaches > 0 ? "bg-rose-600" : "bg-amber-700",
+                    )}
+                  >
                     {openAlerts}
                   </span>
                 )}
