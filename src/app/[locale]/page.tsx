@@ -9,6 +9,7 @@ import {
   RefreshCw,
   ShieldAlert,
   Thermometer,
+  TrendingUp,
   Truck,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,6 +19,11 @@ import { usePwaSession } from "@/components/pwa-shell";
 import { ShipmentStatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  useColdChainFormat,
+  useNow,
+  useOpenWarningsQuery,
+} from "@/features/cold-chain";
 import { Link } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import type { components } from "@/lib/api/core";
@@ -41,6 +47,9 @@ export default function DriverAssignmentsPage() {
   const t = useTranslations("assignments");
   const tStatus = useTranslations("status");
 
+  const format = useColdChainFormat();
+  const now = useNow(15_000);
+
   const [tab, setTab] = useState<"ACTIVE" | "DELIVERED">("ACTIVE");
   const touchStartYRef = useRef<number | null>(null);
 
@@ -54,6 +63,9 @@ export default function DriverAssignmentsPage() {
       ),
     enabled: Boolean(user && user.role === "DRIVER" && isOnline),
   });
+
+  const openWarningsQuery = useOpenWarningsQuery(Boolean(user && isOnline));
+  const openWarnings = openWarningsQuery.data?.items ?? [];
 
   useEffect(() => {
     if (assignmentsQuery.data?.items) {
@@ -247,6 +259,9 @@ export default function DriverAssignmentsPage() {
           {displayedItems.map((shipment) => {
             const isRecalled = shipment.status === "RECALLED";
             const isDelivered = shipment.status === "DELIVERED";
+            const warning = openWarnings.find(
+              (item) => item.shipment_id === shipment.id,
+            );
             return (
               <Card
                 key={shipment.id}
@@ -254,6 +269,7 @@ export default function DriverAssignmentsPage() {
                   "overflow-hidden p-0 transition-shadow hover:shadow-sm",
                   isRecalled && "border-2 border-rose-500 bg-rose-50/70",
                   isDelivered && "border-emerald-200/90",
+                  warning && "border-2 border-amber-400",
                 )}
               >
                 <Link
@@ -275,6 +291,16 @@ export default function DriverAssignmentsPage() {
                       label={tStatus(shipment.status)}
                     />
                   </div>
+
+                  {warning && (
+                    <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-extrabold text-slate-950">
+                      <TrendingUp
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      {format.expectation(warning, now)}
+                    </p>
+                  )}
 
                   {/* Product & Lot Strip */}
                   <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 bg-slate-50/90 px-3 py-2 text-xs">

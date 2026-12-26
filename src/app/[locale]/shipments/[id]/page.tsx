@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -16,15 +16,22 @@ import { use, useEffect, useMemo, useState } from "react";
 import { ProblemBanner } from "@/components/problem-banner";
 import { usePwaSession } from "@/components/pwa-shell";
 import { ShipmentStatusBadge } from "@/components/status-badge";
-import { LiveTemperatureChart } from "@/components/temperature/live-temperature-chart";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  mergeReadings,
+  readingWindow,
+  ShelfLifeCard,
+  ShipmentWarnings,
+  TemperatureChart,
+  useShipmentWarningsQuery,
+  useThermalExposureQuery,
+} from "@/features/cold-chain";
 import { Link } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api/client";
 import type { components } from "@/lib/api/core";
 import { isApiError, unwrap } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query-client";
-import type { components as TelemetryComponents } from "@/lib/api/telemetry";
 import { formatGln } from "@/lib/gs1/gln";
 import { formatSscc } from "@/lib/gs1/sscc";
 import { readOfflineCache, writeOfflineCache } from "@/lib/offline/cache";
@@ -37,7 +44,9 @@ import {
 } from "@/utils/format";
 
 type Shipment = components["schemas"]["Shipment"];
-type Reading = TelemetryComponents["schemas"]["Reading"];
+
+/** An hour of readings of one device at the usual 5 s interval. */
+const MAX_LIVE_READINGS = 720;
 
 export default function ShipmentDetailPage({
   params,
@@ -76,20 +85,40 @@ export default function ShipmentDetailPage({
 
   const shipment = detailQuery.data ?? cached?.data;
 
+  const canMonitor = Boolean(user && isOnline);
+  const exposureQuery = useThermalExposureQuery(shipment?.sscc, canMonitor);
+  const warningsQuery = useShipmentWarningsQuery(shipment?.sscc, canMonitor);
+  const incidentsQuery = useQuery({
+    queryKey: queryKeys.telemetry.shipmentIncidents(shipment?.sscc ?? ""),
+    queryFn: async () =>
+      unwrap(
+        await apiClient.GET("/api/v1/telemetry/shipments/{sscc}/incidents", {
+          params: {
+            path: { sscc: shipment?.sscc ?? "" },
+            query: { limit: 50 },
+          },
+        }),
+      ),
+    enabled: Boolean(shipment?.sscc) && canMonitor,
+  });
+
+  const window = readingWindow(exposureQuery.data, "raw");
   const readingsQuery = useQuery({
     queryKey: queryKeys.telemetry.readings(shipment?.sscc ?? "", {
       resolution: "raw",
+      ...window,
     }),
     queryFn: async () =>
       unwrap(
         await apiClient.GET("/api/v1/telemetry/shipments/{sscc}/readings", {
           params: {
             path: { sscc: shipment?.sscc ?? "" },
-            query: { resolution: "raw" },
+            query: { resolution: "raw", ...window },
           },
         }),
       ),
-    enabled: Boolean(user && shipment?.sscc && isOnline),
+    enabled: Boolean(shipment?.sscc) && canMonitor && !exposureQuery.isPending,
+    placeholderData: keepPreviousData,
   });
 
   useEffect(() => {
@@ -97,28 +126,19 @@ export default function ShipmentDetailPage({
       return;
     }
     return subscribeTelemetry(shipment.sscc, (reading) => {
-      setLiveReadings((prev) => [...prev.slice(-119), reading]);
+      setLiveReadings((prev) => [
+        ...prev.slice(1 - MAX_LIVE_READINGS),
+        reading,
+      ]);
     });
   }, [isOnline, shipment?.sscc, shipment?.status, subscribeTelemetry]);
 
-  const combinedReadings = useMemo(() => {
-    const base = (readingsQuery.data?.items ?? []) as Reading[];
-    return [
-      ...base.map((r) => ({
-        recorded_at: r.recorded_at,
-        temperature_celsius: r.temperature_celsius,
-      })),
-      ...liveReadings.map((r) => ({
-        recorded_at: r.recorded_at,
-        temperature_celsius: r.temperature_celsius,
-      })),
-    ].slice(-60);
-  }, [liveReadings, readingsQuery.data?.items]);
+  const readings = useMemo(
+    () => mergeReadings(readingsQuery.data?.items ?? [], liveReadings),
+    [liveReadings, readingsQuery.data?.items],
+  );
 
-  const latestTemp =
-    combinedReadings.length > 0
-      ? combinedReadings[combinedReadings.length - 1]
-      : null;
+  const latestTemp = readings.at(-1) ?? null;
 
   const backHref = user?.role === "DRIVER" ? "/" : "/receive";
 
@@ -358,18 +378,24 @@ export default function ShipmentDetailPage({
           )}
         </div>
 
-        {combinedReadings.length === 0 ? (
+        {readings.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-8 text-center text-xs font-semibold text-slate-500">
             {t("noReadings")}
           </div>
         ) : (
-          <LiveTemperatureChart
-            readings={combinedReadings}
+          <TemperatureChart
+            readings={readings}
             minTemp={minT}
             maxTemp={maxT}
+            incidents={incidentsQuery.data?.items}
+            warnings={warningsQuery.data?.items}
+            height={220}
           />
         )}
+        <ShipmentWarnings warnings={warningsQuery.data?.items ?? []} />
       </Card>
+
+      <ShelfLifeCard exposure={exposureQuery.data} />
 
       {/* Primary Action CTA */}
       {shipment.status === "CREATED" && (

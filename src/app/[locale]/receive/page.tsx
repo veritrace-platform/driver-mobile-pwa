@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { WizardStepper } from "@/components/ui/wizard-stepper";
+import { ShelfLifeCard, useThermalExposureQuery } from "@/features/cold-chain";
 import { apiClient } from "@/lib/api/client";
 import type { components } from "@/lib/api/core";
 import { type ApiProblem, isApiError, unwrap } from "@/lib/api/errors";
@@ -55,6 +56,11 @@ export default function DockReceivePage() {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
+
+  const exposureQuery = useThermalExposureQuery(
+    shipment?.sscc,
+    isOnline && step === 2,
+  );
 
   const deliveryMutation = useMutation({
     mutationFn: async ({
@@ -344,6 +350,8 @@ export default function DockReceivePage() {
               </div>
             )}
           </Card>
+
+          <ShelfLifeCard exposure={exposureQuery.data} />
 
           <LocationStep
             submitLabel={t("confirmDelivery")}

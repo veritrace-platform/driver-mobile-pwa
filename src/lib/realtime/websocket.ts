@@ -2,6 +2,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   invalidateIncidentQueries,
   invalidateShipmentQueries,
+  invalidateThermalExposureQueries,
+  invalidateWarningQueries,
 } from "@/lib/api/query-client";
 import { refreshAccessSession } from "@/lib/auth/refresh";
 import { getAccessToken } from "@/lib/auth/session";
@@ -11,6 +13,9 @@ import {
   type NotificationBreachResolved,
   type NotificationError,
   type NotificationRecall,
+  type NotificationShelfLifeReduced,
+  type NotificationWarningClosed,
+  type NotificationWarningIssued,
   parseNotificationMessage,
 } from "./events";
 import { type ReadingSubscriber, SubscriptionManager } from "./subscriptions";
@@ -22,6 +27,9 @@ export interface RealtimeCallbacks {
   onStatusChange?: (status: RealtimeStatus) => void;
   onBreachConfirmed?: (event: NotificationBreachConfirmed) => void;
   onBreachResolved?: (event: NotificationBreachResolved) => void;
+  onWarningIssued?: (event: NotificationWarningIssued) => void;
+  onWarningClosed?: (event: NotificationWarningClosed) => void;
+  onShelfLifeReduced?: (event: NotificationShelfLifeReduced) => void;
   onShipmentRecalled?: (event: NotificationRecall) => void;
   onError?: (error: NotificationError) => void;
 }
@@ -115,6 +123,8 @@ export class RealtimeClient {
       if (isReconnect) {
         invalidateShipmentQueries(this.queryClient);
         invalidateIncidentQueries(this.queryClient);
+        invalidateWarningQueries(this.queryClient);
+        invalidateThermalExposureQueries(this.queryClient);
       }
     };
 
@@ -147,7 +157,33 @@ export class RealtimeClient {
           }
           invalidateIncidentQueries(this.queryClient, message.data.sscc);
           invalidateShipmentQueries(this.queryClient);
+          invalidateThermalExposureQueries(this.queryClient, message.data.sscc);
           this.callbacks.onBreachResolved?.(message.data);
+          break;
+        }
+        case "cold_chain.warning_issued": {
+          if (this.isDuplicateEvent(message.id)) {
+            return;
+          }
+          invalidateWarningQueries(this.queryClient, message.data.sscc);
+          this.callbacks.onWarningIssued?.(message.data);
+          break;
+        }
+        case "cold_chain.warning_closed": {
+          if (this.isDuplicateEvent(message.id)) {
+            return;
+          }
+          invalidateWarningQueries(this.queryClient, message.data.sscc);
+          invalidateThermalExposureQueries(this.queryClient, message.data.sscc);
+          this.callbacks.onWarningClosed?.(message.data);
+          break;
+        }
+        case "cold_chain.shelf_life_reduced": {
+          if (this.isDuplicateEvent(message.id)) {
+            return;
+          }
+          invalidateThermalExposureQueries(this.queryClient, message.data.sscc);
+          this.callbacks.onShelfLifeReduced?.(message.data);
           break;
         }
         case "shipment.recalled": {

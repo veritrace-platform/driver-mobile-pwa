@@ -37,7 +37,9 @@
     "unsupportedRoleTitle": "Vui lòng sử dụng Enterprise Dashboard",
     "unsupportedRoleDesc": "Ứng dụng PWA này dành cho tài xế và nhân viên nhận hàng tại kho.",
     "openDashboard": "Mở Enterprise Dashboard",
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "warningClearedTitle": "Nhiệt độ không còn tiến về ngưỡng",
+    "warningAdvice": "Đang {trend}. Kiểm tra máy lạnh ngay."
   },
   "login": {
     "title": "VeriTrace Tài xế & Kho nhận",
@@ -174,12 +176,17 @@
     "scanAnother": "Nhận kiện hàng khác"
   },
   "alerts": {
-    "title": "Cảnh báo chuỗi lạnh & Thu hồi",
+    "title": "Cảnh báo và thu hồi",
     "refresh": "Làm mới",
     "empty": "Chưa có cảnh báo hoặc sự cố nào.",
     "recallsTitle": "Lô vận chuyển bị thu hồi",
     "incidentsTitle": "Sự cố vi phạm nhiệt độ",
-    "viewShipment": "Mở vận đơn"
+    "viewShipment": "Mở vận đơn",
+    "warningsTitle": "Cảnh báo sớm",
+    "filterAll": "Tất cả",
+    "filterOpen": "Đang mở",
+    "filterWarnings": "Dự báo",
+    "filterRecalled": "Thu hồi"
   },
   "settings": {
     "title": "Cài đặt",
@@ -236,6 +243,66 @@
       "NON_NUMERIC": "Chỉ được nhập chữ số.",
       "CHECK_DIGIT": "Sai chữ số kiểm tra GS1.",
       "PREFIX_MISMATCH": "Không khớp tiền tố GCP."
+    }
+  },
+  "coldChain": {
+    "duration": {
+      "hoursMinutes": "{hours} giờ {minutes} phút",
+      "minutesSeconds": "{minutes} phút {seconds} giây",
+      "seconds": "{seconds} giây",
+      "hours": "{hours} giờ",
+      "minutes": "{minutes} phút"
+    },
+    "trend": {
+      "rising": "tăng {slope} °C/phút",
+      "falling": "giảm {slope} °C/phút"
+    },
+    "expectation": {
+      "inMinutes": "Dự kiến chạm {bound} sau {minutes} phút",
+      "now": "Dự kiến chạm {bound} ngay bây giờ"
+    },
+    "outcome": {
+      "OPEN": "Đang mở",
+      "BREACHED": "Đã xảy ra vi phạm",
+      "CLEARED": "Đã hết nguy cơ",
+      "INCONCLUSIVE": "Không kết luận"
+    },
+    "outcomeWithLead": "Đã xảy ra vi phạm, báo trước {duration}",
+    "shelfLifeStatus": {
+      "INTACT": "Còn nguyên",
+      "REDUCED": "Bị rút ngắn",
+      "EXPIRED": "Hết hạn ước tính"
+    },
+    "chart": {
+      "temperature": "Nhiệt độ",
+      "forecast": "Dự báo",
+      "warnings": "Cảnh báo sớm",
+      "breach": "Vi phạm",
+      "predictedExcursion": "Dự kiến chạm {bound} lúc {time}",
+      "closedWarning": "Cảnh báo sớm: {outcome}",
+      "lowest": "Thấp nhất",
+      "average": "Trung bình",
+      "highest": "Cao nhất",
+      "outOfRange": "Ngoài ngưỡng",
+      "readingCount": "{count, number} lần đo",
+      "ariaLabel": "Biểu đồ nhiệt độ từ {min} đến {max}, ngưỡng cho phép {lower} đến {upper}"
+    },
+    "exposure": {
+      "aboveMax": "Thời gian trên {bound}",
+      "estimatedExpiration": "Hạn dùng ước tính",
+      "labelExpiration": "Hạn trên nhãn: {date}",
+      "loss": "Hạn dùng đã mất",
+      "lossValue": "{hours} giờ ({percent}%)",
+      "remaining": "Còn lại",
+      "remainingValue": "{days} ngày {hours} giờ",
+      "remainingNone": "Đã hết hạn dùng ước tính",
+      "highest": "Nhiệt độ cao nhất"
+    },
+    "shipmentWarnings": {
+      "openDetail": "Đang {trend}, {temperature} lúc {time}. Kiểm tra máy lạnh trước khi hàng vượt ngưỡng.",
+      "history": "Cảnh báo sớm đã đóng ({count})",
+      "historyItem": "{time} · ngưỡng {bound}",
+      "leadTime": "báo trước {duration}"
     }
   }
 }
