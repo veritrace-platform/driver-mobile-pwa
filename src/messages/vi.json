@@ -151,7 +151,8 @@
     "viewShipment": "Xem chi tiết chuyến hàng",
     "askNewCode": "Vui lòng yêu cầu nhân viên kho cấp lại mã lấy hàng mới.",
     "kicker": "Lấy hàng tại kho",
-    "expectedPallet": "SSCC-18 cần quét"
+    "expectedPallet": "SSCC-18 cần quét",
+    "stepCode": "Mã nhận hàng"
   },
   "checkpoint": {
     "title": "Ghi nhận trạm trung chuyển",
@@ -192,7 +193,9 @@
     "successDesc": "Vận đơn {sscc} đã chuyển sang trạng thái ĐÃ GIAO.",
     "scanAnother": "Nhận kiện hàng khác",
     "kicker": "Bên nhận hàng",
-    "scanTag": "Quét GS1-128 hoặc QR"
+    "scanTag": "Quét GS1-128 hoặc QR",
+    "stepCheck": "Kiểm tra",
+    "stepDone": "Hoàn tất"
   },
   "alerts": {
     "title": "Cảnh báo và thu hồi",

@@ -151,7 +151,8 @@
     "viewShipment": "View Shipment Card",
     "askNewCode": "Ask the warehouse staff to issue a new pickup code.",
     "kicker": "Pickup at the dock",
-    "expectedPallet": "SSCC-18 to scan"
+    "expectedPallet": "SSCC-18 to scan",
+    "stepCode": "Pickup code"
   },
   "checkpoint": {
     "title": "Record Transit Checkpoint",
@@ -192,7 +193,9 @@
     "successDesc": "Shipment {sscc} is now DELIVERED.",
     "scanAnother": "Receive Another Pallet",
     "kicker": "Consignee",
-    "scanTag": "Scan GS1-128 or QR"
+    "scanTag": "Scan GS1-128 or QR",
+    "stepCheck": "Check",
+    "stepDone": "Done"
   },
   "alerts": {
     "title": "Alerts and recalls",

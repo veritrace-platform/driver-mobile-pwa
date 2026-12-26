@@ -33,17 +33,16 @@ import { formatQuantity, formatTemperature } from "@/utils/format";
 type Shipment = components["schemas"]["Shipment"];
 type Incident = TelemetryComponents["schemas"]["Incident"];
 
-const RECEIVE_STEPS = [
-  { step: 1, label: "SSCC" },
-  { step: 2, label: "QC & GPS" },
-  { step: 3, label: "DONE" },
-] as const;
-
 export default function DockReceivePage() {
   const { user, isOnline } = usePwaSession();
   const locale = useLocale();
   const queryClient = useQueryClient();
   const t = useTranslations("receive");
+  const steps = [
+    { step: 1, label: "SSCC" },
+    { step: 2, label: t("stepCheck") },
+    { step: 3, label: t("stepDone") },
+  ];
   const tStatus = useTranslations("status");
   const tErrors = useTranslations("errors");
   const ssccInputId = useId();
@@ -168,10 +167,7 @@ export default function DockReceivePage() {
         </p>
       </div>
 
-      <WizardStepper
-        steps={RECEIVE_STEPS}
-        currentStep={step === 3 ? 4 : step}
-      />
+      <WizardStepper steps={steps} currentStep={step === 3 ? 4 : step} />
 
       <ProblemBanner problem={problem} />
 
