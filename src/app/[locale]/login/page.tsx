@@ -100,7 +100,7 @@ export default function LoginPage() {
       <div className="flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-[11px] font-bold text-slate-600 shadow-2xs">
           <ShieldCheck className="size-3.5 text-[#2563EB]" aria-hidden="true" />
-          GS1 FIELD PWA
+          {t("appTag")}
         </span>
         <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
           {(["vi", "en"] as const).map((targetLocale) => (
@@ -131,7 +131,7 @@ export default function LoginPage() {
             </div>
             <div>
               <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                COLD-CHAIN CUSTODY
+                {t("kicker")}
               </span>
               <h1 className="mt-0.5 text-xl font-extrabold tracking-tight text-white">
                 {t("title")}
@@ -189,7 +189,9 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-pressed={showPassword}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={
+                    showPassword ? t("hidePassword") : t("showPassword")
+                  }
                   className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                 >
                   {showPassword ? (
@@ -242,7 +244,7 @@ export default function LoginPage() {
       </div>
 
       <p className="text-center font-mono text-[11px] font-medium text-slate-400">
-        SSCC-18 · GLN-13 · GNSS Custody Verification
+        {t("footer")}
       </p>
     </div>
   );

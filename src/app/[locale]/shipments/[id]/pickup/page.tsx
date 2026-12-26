@@ -25,12 +25,6 @@ import { invalidateShipmentQueries, queryKeys } from "@/lib/api/query-client";
 import type { GeoPositionResult } from "@/lib/device/geolocation";
 import { formatSscc } from "@/lib/gs1/sscc";
 
-const PICKUP_STEPS = [
-  { step: 1, label: "SSCC" },
-  { step: 2, label: "PIN 6" },
-  { step: 3, label: "GPS" },
-] as const;
-
 export default function PickupWizardPage({
   params,
 }: {
@@ -40,6 +34,11 @@ export default function PickupWizardPage({
   const { user, isOnline } = usePwaSession();
   const queryClient = useQueryClient();
   const t = useTranslations("pickup");
+  const steps = [
+    { step: 1, label: "SSCC" },
+    { step: 2, label: t("stepCode") },
+    { step: 3, label: "GPS" },
+  ];
   const tApp = useTranslations("app");
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -182,14 +181,14 @@ export default function PickupWizardPage({
 
       <div>
         <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
-          CUSTODY HANDOVER
+          {t("kicker")}
         </span>
         <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
           {t("title")}
         </h1>
       </div>
 
-      <WizardStepper steps={PICKUP_STEPS} currentStep={step} />
+      <WizardStepper steps={steps} currentStep={step} />
 
       <ProblemBanner problem={problem} />
 
@@ -222,7 +221,7 @@ export default function PickupWizardPage({
           {shipment && (
             <div className="rounded-2xl bg-[#0F172A] p-4 text-white">
               <p className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                EXPECTED PALLET SSCC-18
+                {t("expectedPallet")}
               </p>
               <p className="mt-1 font-mono text-sm font-extrabold text-white">
                 {formatSscc(shipment.sscc)}

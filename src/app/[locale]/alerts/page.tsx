@@ -110,7 +110,7 @@ export default function PwaAlertsPage() {
       <div className="flex items-center justify-between gap-2">
         <div>
           <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
-            COLD-CHAIN MONITOR
+            {t("kicker")}
           </span>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
             {t("title")}
@@ -350,7 +350,10 @@ export default function PwaAlertsPage() {
                     </span>
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 font-mono text-xs font-extrabold text-rose-700">
                       <Thermometer className="size-3" aria-hidden="true" />
-                      {formatTemperature(inc.extreme_temperature_celsius)}
+                      {formatTemperature(
+                        inc.extreme_temperature_celsius,
+                        locale,
+                      )}
                     </span>
                   </div>
 

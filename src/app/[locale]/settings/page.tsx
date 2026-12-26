@@ -75,7 +75,7 @@ export default function PwaSettingsPage() {
     <section className="space-y-4">
       <div>
         <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
-          FIELD TERMINAL
+          {t("kicker")}
         </span>
         <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
           {t("title")}
@@ -87,7 +87,7 @@ export default function PwaSettingsPage() {
         <div className="rounded-2xl bg-[#0F172A] p-4 text-white shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-              OPERATOR CREDENTIAL
+              {t("signedInAs")}
             </span>
             <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-white">
               {tRole(user.role)}
@@ -105,7 +105,7 @@ export default function PwaSettingsPage() {
             <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-3">
               <div>
                 <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                  Tenant
+                  {t("company")}
                 </p>
                 <p className="mt-0.5 truncate text-xs font-bold text-white">
                   {user.tenant.legal_name}
@@ -113,7 +113,7 @@ export default function PwaSettingsPage() {
               </div>
               <div>
                 <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                  GS1 Prefix
+                  {t("gs1Prefix")}
                 </p>
                 <p className="mt-0.5 font-mono text-xs font-bold text-blue-300">
                   {user.tenant.gs1_company_prefix}

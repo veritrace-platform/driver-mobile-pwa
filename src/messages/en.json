@@ -5,7 +5,8 @@
     "copied": "Copied",
     "traceId": "Trace ID",
     "back": "Back",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "progress": "Progress"
   },
   "status": {
     "CREATED": "Awaiting pickup",
@@ -39,7 +40,8 @@
     "openDashboard": "Open Enterprise Dashboard",
     "logout": "Sign out",
     "warningClearedTitle": "The temperature is no longer heading for its bound",
-    "warningAdvice": "{trend}. Check the reefer now."
+    "warningAdvice": "{trend}. Check the reefer now.",
+    "navLabel": "Main navigation"
   },
   "login": {
     "title": "VeriTrace Driver & Dock",
@@ -50,7 +52,12 @@
     "submitting": "Signing in...",
     "installTitle": "Install VeriTrace App",
     "installDesc": "Add to your home screen for quick access at docks and in transit.",
-    "installButton": "Add to home screen"
+    "installButton": "Add to home screen",
+    "appTag": "Field app",
+    "kicker": "Cold-chain transport",
+    "footer": "SSCC-18 · GLN-13 · GPS position",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "assignments": {
     "title": "My Assignments",
@@ -64,7 +71,9 @@
     "tabDelivered": "Delivered",
     "emptyDeliveredTitle": "No delivered shipments yet",
     "emptyDeliveredDesc": "Shipments you have completed delivery (ePOD) for will appear here.",
-    "viewDetailCta": "View details"
+    "viewDetailCta": "View details",
+    "kicker": "Driver",
+    "lotAndQuantity": "Lot {lot} · {quantity} cases"
   },
   "shipment": {
     "back": "Back to assignments",
@@ -97,7 +106,8 @@
     "confirmCode": "Confirm",
     "cameraUnavailable": "Camera is unavailable on this device. Enter the code manually.",
     "cameraDenied": "Camera permission denied. Enter the code manually.",
-    "ssccMismatch": "This is not the pallet assigned to you."
+    "ssccMismatch": "This is not the pallet assigned to you.",
+    "codeValid": "Valid code, check digit correct"
   },
   "locationStep": {
     "title": "Confirm GPS Position",
@@ -118,7 +128,12 @@
     "longitudeLabel": "Longitude",
     "invalidLatitude": "Latitude must be between -90 and 90.",
     "invalidLongitude": "Longitude must be between -180 and 180.",
-    "useSuggestedPosition": "Use origin coordinates"
+    "useSuggestedPosition": "Use origin coordinates",
+    "manualTag": "Manual",
+    "latitudeShort": "Latitude",
+    "longitudeShort": "Longitude",
+    "manualPosition": "Position entered by hand",
+    "gpsPosition": "GPS position"
   },
   "pickup": {
     "title": "Pickup Handover",
@@ -130,12 +145,14 @@
     "step2Desc": "Ask warehouse staff for the 6-digit one-time pickup code.",
     "continue": "Continue",
     "back": "Back",
-    "step3Title": "Step 3: Confirm Location & Submit",
     "submit": "Confirm Pickup",
     "successTitle": "Pickup Confirmed",
     "successDesc": "Shipment is now IN TRANSIT. Live cold-chain monitoring has started.",
     "viewShipment": "View Shipment Card",
-    "askNewCode": "Ask the warehouse staff to issue a new pickup code."
+    "askNewCode": "Ask the warehouse staff to issue a new pickup code.",
+    "kicker": "Pickup at the dock",
+    "expectedPallet": "SSCC-18 to scan",
+    "stepCode": "Pickup code"
   },
   "checkpoint": {
     "title": "Record Transit Checkpoint",
@@ -152,7 +169,9 @@
     "submit": "Submit Checkpoint",
     "successTitle": "Checkpoint Recorded",
     "successDesc": "Transit custody checkpoint saved to the hash chain.",
-    "viewShipment": "View Shipment Card"
+    "viewShipment": "View Shipment Card",
+    "kicker": "Checkpoint",
+    "currentPallet": "Pallet on board"
   },
   "receive": {
     "title": "Dock Receiving",
@@ -167,13 +186,16 @@
     "lot": "Lot",
     "quantity": "Quantity",
     "origin": "Origin",
-    "carrier": "Carrier",
     "incidentsTitle": "Cold-Chain Incidents ({count})",
     "noIncidents": "No temperature breaches recorded during transit.",
     "confirmDelivery": "Confirm Delivery",
     "successTitle": "Delivery Confirmed",
     "successDesc": "Shipment {sscc} is now DELIVERED.",
-    "scanAnother": "Receive Another Pallet"
+    "scanAnother": "Receive Another Pallet",
+    "kicker": "Consignee",
+    "scanTag": "Scan GS1-128 or QR",
+    "stepCheck": "Check",
+    "stepDone": "Done"
   },
   "alerts": {
     "title": "Alerts and recalls",
@@ -186,7 +208,8 @@
     "filterAll": "All",
     "filterOpen": "Open",
     "filterWarnings": "Forecast",
-    "filterRecalled": "Recalled"
+    "filterRecalled": "Recalled",
+    "kicker": "Cold-chain monitoring"
   },
   "settings": {
     "title": "Settings",
@@ -200,7 +223,11 @@
     "perm_prompt": "Ask on use",
     "perm_unsupported": "Check in browser",
     "permissionInstructions": "If a permission is denied, open your browser site settings (lock icon in the address bar) to re-enable Camera and Location access.",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "kicker": "Device and account",
+    "signedInAs": "Signed in as",
+    "company": "Company",
+    "gs1Prefix": "GS1 prefix"
   },
   "errors": {
     "VALIDATION_FAILED": "Please check your input and try again.",

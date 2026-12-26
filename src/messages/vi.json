@@ -5,7 +5,8 @@
     "copied": "Đã sao chép",
     "traceId": "Mã truy vết",
     "back": "Quay lại",
-    "cancel": "Hủy"
+    "cancel": "Hủy",
+    "progress": "Tiến trình"
   },
   "status": {
     "CREATED": "Chờ lấy hàng",
@@ -28,7 +29,7 @@
     "offlineStatus": "Ngoại tuyến",
     "offlineBanner": "Đang ngoại tuyến. Chỉ xem dữ liệu đã lưu; các thao tác tạm khóa.",
     "breachAlertTitle": "Cảnh báo vi phạm nhiệt độ",
-    "recallAlertTitle": "KHẨN CẤP: Lô vận chuyển bị thu hồi",
+    "recallAlertTitle": "KHẨN CẤP: Vận đơn bị thu hồi",
     "dismiss": "Đóng",
     "navAssignments": "Chuyến hàng",
     "navReceive": "Nhận hàng",
@@ -39,7 +40,8 @@
     "openDashboard": "Mở Enterprise Dashboard",
     "logout": "Đăng xuất",
     "warningClearedTitle": "Nhiệt độ không còn tiến về ngưỡng",
-    "warningAdvice": "Đang {trend}. Kiểm tra máy lạnh ngay."
+    "warningAdvice": "Đang {trend}. Kiểm tra máy lạnh ngay.",
+    "navLabel": "Điều hướng chính"
   },
   "login": {
     "title": "VeriTrace Tài xế & Kho nhận",
@@ -50,27 +52,34 @@
     "submitting": "Đang đăng nhập...",
     "installTitle": "Cài đặt ứng dụng VeriTrace",
     "installDesc": "Thêm vào màn hình chính để thao tác nhanh tại cửa kho.",
-    "installButton": "Thêm vào màn hình chính"
+    "installButton": "Thêm vào màn hình chính",
+    "appTag": "Ứng dụng hiện trường",
+    "kicker": "Vận chuyển hàng lạnh",
+    "footer": "SSCC-18 · GLN-13 · Vị trí GPS",
+    "showPassword": "Hiện mật khẩu",
+    "hidePassword": "Ẩn mật khẩu"
   },
   "assignments": {
     "title": "Chuyến hàng được giao",
     "refresh": "Làm mới",
     "cachedBanner": "Ngoại tuyến — hiển thị dữ liệu lúc {time}",
     "emptyTitle": "Chưa có chuyến hàng nào",
-    "emptyDesc": "Các lô vận chuyển ở trạng thái Chờ lấy hàng hoặc Đang vận chuyển sẽ hiện tại đây.",
+    "emptyDesc": "Các vận đơn ở trạng thái Chờ lấy hàng hoặc Đang vận chuyển sẽ hiện tại đây.",
     "pickupCta": "Bắt đầu lấy hàng",
     "checkpointCta": "Ghi nhận qua trạm",
     "tabActive": "Đang thực hiện",
     "tabDelivered": "Đã giao",
     "emptyDeliveredTitle": "Chưa có chuyến hàng đã giao",
     "emptyDeliveredDesc": "Các chuyến hàng bạn đã hoàn tất giao nhận (ePOD) sẽ được lưu tại đây.",
-    "viewDetailCta": "Xem chi tiết"
+    "viewDetailCta": "Xem chi tiết",
+    "kicker": "Tài xế",
+    "lotAndQuantity": "Lô {lot} · {quantity} thùng"
   },
   "shipment": {
     "back": "Danh sách chuyến hàng",
     "cachedBanner": "Ngoại tuyến — hiển thị dữ liệu lúc {time}",
     "recalledTitle": "KHÔNG ĐƯỢC GIAO — HÀNG BỊ THU HỒI",
-    "recalledDesc": "Lô vận chuyển này đã bị thu hồi và khóa. Liên hệ điều phối ngay lập tức và giữ nguyên hàng.",
+    "recalledDesc": "Vận đơn này đã bị thu hồi và khóa. Liên hệ điều phối ngay lập tức và giữ nguyên hàng.",
     "sscc": "SSCC-18",
     "product": "Sản phẩm",
     "lot": "Lô sản xuất",
@@ -97,7 +106,8 @@
     "confirmCode": "Xác nhận",
     "cameraUnavailable": "Thiết bị không hỗ trợ camera. Vui lòng nhập mã thủ công.",
     "cameraDenied": "Chưa cấp quyền camera. Vui lòng nhập mã thủ công.",
-    "ssccMismatch": "Đây không phải kiện hàng được phân công cho bạn."
+    "ssccMismatch": "Đây không phải kiện hàng được phân công cho bạn.",
+    "codeValid": "Mã hợp lệ, đúng số kiểm tra"
   },
   "locationStep": {
     "title": "Xác nhận vị trí GPS",
@@ -118,7 +128,12 @@
     "longitudeLabel": "Kinh độ (Longitude)",
     "invalidLatitude": "Vĩ độ phải nằm trong khoảng -90 đến 90.",
     "invalidLongitude": "Kinh độ phải nằm trong khoảng -180 đến 180.",
-    "useSuggestedPosition": "Dùng tọa độ điểm đi"
+    "useSuggestedPosition": "Dùng tọa độ điểm đi",
+    "manualTag": "Nhập tay",
+    "latitudeShort": "Vĩ độ",
+    "longitudeShort": "Kinh độ",
+    "manualPosition": "Tọa độ nhập tay",
+    "gpsPosition": "Vị trí GPS"
   },
   "pickup": {
     "title": "Bàn giao lấy hàng",
@@ -130,12 +145,14 @@
     "step2Desc": "Nhận mã 6 chữ số từ nhân viên kho trên Dashboard.",
     "continue": "Tiếp tục",
     "back": "Quay lại",
-    "step3Title": "Bước 3: Xác nhận vị trí & Gửi",
     "submit": "Xác nhận lấy hàng",
     "successTitle": "Lấy hàng thành công",
     "successDesc": "Chuyến hàng đã chuyển sang ĐANG VẬN CHUYỂN và bắt đầu giám sát nhiệt độ.",
     "viewShipment": "Xem chi tiết chuyến hàng",
-    "askNewCode": "Vui lòng yêu cầu nhân viên kho cấp lại mã lấy hàng mới."
+    "askNewCode": "Vui lòng yêu cầu nhân viên kho cấp lại mã lấy hàng mới.",
+    "kicker": "Lấy hàng tại kho",
+    "expectedPallet": "SSCC-18 cần quét",
+    "stepCode": "Mã nhận hàng"
   },
   "checkpoint": {
     "title": "Ghi nhận trạm trung chuyển",
@@ -152,41 +169,47 @@
     "submit": "Gửi trạm trung chuyển",
     "successTitle": "Đã ghi nhận qua trạm",
     "successDesc": "Sự kiện trung chuyển đã được lưu vào chuỗi băm.",
-    "viewShipment": "Xem chi tiết chuyến hàng"
+    "viewShipment": "Xem chi tiết chuyến hàng",
+    "kicker": "Qua trạm trung chuyển",
+    "currentPallet": "Kiện hàng đang chở"
   },
   "receive": {
     "title": "Nhận hàng tại cửa kho",
-    "subtitle": "Quét mã SSCC kiện hàng đến để kiểm tra và xác nhận giao hàng",
+    "subtitle": "Quét mã SSCC kiện hàng đến để kiểm tra và xác nhận nhận hàng",
     "scanButton": "Quét mã SSCC hàng đến",
     "orManual": "Hoặc nhập mã SSCC 18 chữ số",
-    "lookupButton": "Tìm lô vận chuyển",
-    "notConsignee": "Doanh nghiệp của bạn không phải bên nhận của lô vận chuyển này.",
-    "notInTransit": "Lô vận chuyển đang ở trạng thái {status}, không thể nhận hàng.",
+    "lookupButton": "Tìm vận đơn",
+    "notConsignee": "Doanh nghiệp của bạn không phải bên nhận của vận đơn này.",
+    "notInTransit": "Vận đơn đang ở trạng thái {status}, không thể nhận hàng.",
     "summaryTitle": "Thông tin kiện hàng",
     "product": "Sản phẩm",
     "lot": "Mã lô",
     "quantity": "Số lượng",
     "origin": "Điểm xuất phát",
-    "carrier": "Đơn vị vận chuyển",
     "incidentsTitle": "Sự cố nhiệt độ ({count})",
     "noIncidents": "Không ghi nhận vi phạm nhiệt độ trong quá trình vận chuyển.",
     "confirmDelivery": "Xác nhận đã nhận hàng",
     "successTitle": "Nhận hàng thành công",
-    "successDesc": "Lô vận chuyển {sscc} đã chuyển sang trạng thái ĐÃ GIAO.",
-    "scanAnother": "Nhận kiện hàng khác"
+    "successDesc": "Vận đơn {sscc} đã chuyển sang trạng thái ĐÃ GIAO.",
+    "scanAnother": "Nhận kiện hàng khác",
+    "kicker": "Bên nhận hàng",
+    "scanTag": "Quét GS1-128 hoặc QR",
+    "stepCheck": "Kiểm tra",
+    "stepDone": "Hoàn tất"
   },
   "alerts": {
     "title": "Cảnh báo và thu hồi",
     "refresh": "Làm mới",
     "empty": "Chưa có cảnh báo hoặc sự cố nào.",
-    "recallsTitle": "Lô vận chuyển bị thu hồi",
+    "recallsTitle": "Vận đơn bị thu hồi",
     "incidentsTitle": "Sự cố vi phạm nhiệt độ",
     "viewShipment": "Mở vận đơn",
     "warningsTitle": "Cảnh báo sớm",
     "filterAll": "Tất cả",
     "filterOpen": "Đang mở",
     "filterWarnings": "Dự báo",
-    "filterRecalled": "Thu hồi"
+    "filterRecalled": "Thu hồi",
+    "kicker": "Giám sát chuỗi lạnh"
   },
   "settings": {
     "title": "Cài đặt",
@@ -200,7 +223,11 @@
     "perm_prompt": "Hỏi khi sử dụng",
     "perm_unsupported": "Kiểm tra trong trình duyệt",
     "permissionInstructions": "Nếu quyền bị từ chối, hãy mở phần Cài đặt trang web trên trình duyệt (biểu tượng ổ khóa trên thanh địa chỉ) để bật lại Camera và Vị trí.",
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "kicker": "Thiết bị và tài khoản",
+    "signedInAs": "Đang đăng nhập",
+    "company": "Doanh nghiệp",
+    "gs1Prefix": "Tiền tố GS1"
   },
   "errors": {
     "VALIDATION_FAILED": "Dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại.",
@@ -213,7 +240,7 @@
     "METHOD_NOT_ALLOWED": "Phương thức không được hỗ trợ.",
     "IDENTIFIER_ALREADY_REGISTERED": "Mã định danh đã được đăng ký.",
     "INVALID_STATE_TRANSITION": "Thao tác không hợp lệ ở trạng thái hiện tại.",
-    "SHIPMENT_RECALLED_LOCKED": "Lô vận chuyển đã bị thu hồi và khóa.",
+    "SHIPMENT_RECALLED_LOCKED": "Vận đơn đã bị thu hồi và khóa.",
     "LOT_RECALLED": "Lô sản xuất đã bị thu hồi.",
     "INSUFFICIENT_STOCK": "Tồn kho không đủ.",
     "SSCC_SERIAL_EXHAUSTED": "Đã hết dải số SSCC.",

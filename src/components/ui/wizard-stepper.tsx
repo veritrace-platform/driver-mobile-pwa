@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export interface WizardStepItem {
@@ -13,9 +14,10 @@ export function WizardStepper({
   steps: readonly WizardStepItem[];
   currentStep: number;
 }) {
+  const t = useTranslations("app");
   return (
     <ol
-      aria-label="Progress"
+      aria-label={t("progress")}
       className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-xs"
     >
       {steps.map((item) => {

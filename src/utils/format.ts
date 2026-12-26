@@ -23,8 +23,12 @@ export function formatDateTime(
   return { display, tooltip: `${tooltip} (${isoString})` };
 }
 
-export function formatTemperature(celsius: number): string {
-  return `${celsius.toFixed(1)} °C`;
+export function formatTemperature(celsius: number, locale: string): string {
+  const value = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(celsius);
+  return `${value} °C`;
 }
 
 export function formatQuantity(quantity: number, locale: string): string {

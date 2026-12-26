@@ -260,7 +260,7 @@ export function BarcodeScanner({
           {validation?.valid && (
             <p className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 font-mono text-xs font-bold text-emerald-800">
               <CheckCircle2 className="size-3.5" aria-hidden="true" />
-              GS1 Mod-10 VALID
+              {t("codeValid")}
             </p>
           )}
 

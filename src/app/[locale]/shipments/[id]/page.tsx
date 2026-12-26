@@ -276,7 +276,8 @@ export default function ShipmentDetailPage({
               {t("tempBounds")}
             </p>
             <p className="mt-0.5 font-mono font-extrabold text-blue-300">
-              {formatTemperature(minT)} – {formatTemperature(maxT)}
+              {formatTemperature(minT, locale)} –{" "}
+              {formatTemperature(maxT, locale)}
             </p>
           </div>
         </div>
@@ -373,7 +374,7 @@ export default function ShipmentDetailPage({
               ) : (
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
               )}
-              {formatTemperature(latestTemp.temperature_celsius)}
+              {formatTemperature(latestTemp.temperature_celsius, locale)}
             </span>
           )}
         </div>
