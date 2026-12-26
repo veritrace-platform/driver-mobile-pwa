@@ -49,7 +49,8 @@ test("the driver is told to close a door that was left open", async ({
   const open = warning({ door_open: true });
   api.on("GET /telemetry/warnings", list(open));
   api.notify("cold_chain.warning_issued", warningIssued(open));
-  await expect(page.getByRole("alert")).toContainText("Close it now");
+  const banner = page.getByRole("alert").filter({ hasText: "cargo door" });
+  await expect(banner).toContainText("Close it now");
 });
 
 test("commands are disabled while the phone is offline", async ({
