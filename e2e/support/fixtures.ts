@@ -103,6 +103,7 @@ export function warning(overrides: Partial<Warning> = {}): Warning {
     temperature_celsius: 6.2,
     slope_celsius_per_minute: 0.36,
     predicted_excursion_at: minutesFromNow(5),
+    door_open: false,
     closed_at: null,
     outcome: null,
     incident_id: null,
@@ -127,6 +128,7 @@ export function warningIssued(source: Warning): NotificationWarningIssued {
     temperature_celsius: source.temperature_celsius,
     slope_celsius_per_minute: source.slope_celsius_per_minute,
     predicted_excursion_at: source.predicted_excursion_at,
+    door_open: source.door_open,
     product_name: source.product_name,
     gtin: source.gtin,
   };
@@ -184,6 +186,7 @@ export function readings(
         device_id: "SENSOR-1",
         temperature_celsius: 5 + (endCelsius - 5) * progress,
         humidity_percent: 70,
+        door_open: null,
         latitude: 10.7627 - 0.0331 * progress,
         longitude: 106.7429 - 0.0241 * progress,
       };

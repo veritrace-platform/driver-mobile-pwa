@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   CheckCircle2,
+  DoorOpen,
   MapPin,
   Package,
   RefreshCw,
@@ -294,11 +295,25 @@ export default function DriverAssignmentsPage() {
 
                   {warning && (
                     <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-extrabold text-slate-950">
-                      <TrendingUp
-                        className="size-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      {format.expectation(warning, now)}
+                      {warning.door_open ? (
+                        <DoorOpen
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <TrendingUp
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {format.expectation(warning, now)}
+                        {warning.door_open && (
+                          <span className="block font-bold">
+                            {format.advice(warning)}
+                          </span>
+                        )}
+                      </span>
                     </p>
                   )}
 

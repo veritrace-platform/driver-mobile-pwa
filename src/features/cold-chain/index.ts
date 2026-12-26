@@ -1,4 +1,8 @@
-export { ShelfLifeBadge, WarningOutcomeBadge } from "./components/badges";
+export {
+  DoorOpenTag,
+  ShelfLifeBadge,
+  WarningOutcomeBadge,
+} from "./components/badges";
 export { ShelfLifeCard } from "./components/shelf-life-card";
 export { ShipmentWarnings } from "./components/shipment-warnings";
 export { TemperatureChart } from "./components/temperature-chart";
