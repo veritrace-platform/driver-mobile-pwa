@@ -16,10 +16,7 @@ import {
 import { type ReadingSubscriber, SubscriptionManager } from "./subscriptions";
 
 export type RealtimeStatus =
-  | "disconnected"
-  | "connecting"
-  | "connected"
-  | "reconnecting";
+  "disconnected" | "connecting" | "connected" | "reconnecting";
 
 export interface RealtimeCallbacks {
   onStatusChange?: (status: RealtimeStatus) => void;

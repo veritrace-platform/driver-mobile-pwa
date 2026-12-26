@@ -1,14 +1,10 @@
 export type Gs1ErrorCode =
-  | "LENGTH"
-  | "NON_NUMERIC"
-  | "CHECK_DIGIT"
-  | "PREFIX_MISMATCH";
+  "LENGTH" | "NON_NUMERIC" | "CHECK_DIGIT" | "PREFIX_MISMATCH";
 
 export type Gs1KeyType = "GLN" | "GTIN-14" | "GTIN-13" | "SSCC";
 
 export type Gs1ValidationResult =
-  | { valid: true; normalized: string }
-  | { valid: false; code: Gs1ErrorCode };
+  { valid: true; normalized: string } | { valid: false; code: Gs1ErrorCode };
 
 const EXPECTED_LENGTHS: Record<Gs1KeyType, number> = {
   GLN: 13,

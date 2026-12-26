@@ -916,6 +916,12 @@ export interface components {
         };
         /** @description Degrees Celsius, at most 2 decimals. */
         Temperature: number;
+        /**
+         * @description How many times faster the goods age for every 10 °C above `max_temp_celsius`; two decimals. The telemetry
+         *     service uses it to estimate the shelf life that a shipment's thermal exposure costs (ADR-0024).
+         * @example 3
+         */
+        ShelfLifeQ10: number;
         /** @description A trade item of the caller's tenant, identified by its GTIN-14. */
         Product: {
             /** Format: uuid */
@@ -926,6 +932,7 @@ export interface components {
             description: string | null;
             min_temp_celsius: components["schemas"]["Temperature"];
             max_temp_celsius: components["schemas"]["Temperature"];
+            shelf_life_q10: components["schemas"]["ShelfLifeQ10"];
             is_active: boolean;
             /** Format: date-time */
             created_at: string;
@@ -944,6 +951,8 @@ export interface components {
             min_temp_celsius: components["schemas"]["Temperature"];
             /** @description Must be higher than `min_temp_celsius`. */
             max_temp_celsius: components["schemas"]["Temperature"];
+            /** @description Optional; 3 when omitted. */
+            shelf_life_q10?: components["schemas"]["ShelfLifeQ10"];
         };
         ProductPatch: {
             name?: string;
@@ -951,6 +960,7 @@ export interface components {
             description?: string | null;
             min_temp_celsius?: components["schemas"]["Temperature"];
             max_temp_celsius?: components["schemas"]["Temperature"];
+            shelf_life_q10?: components["schemas"]["ShelfLifeQ10"];
             is_active?: boolean;
         };
         ProductPage: {
@@ -966,8 +976,9 @@ export interface components {
         /** @description GS1 AI 10, restricted to characters that need no escaping in URLs. */
         LotNumber: string;
         /**
-         * @description A production batch of one product. The GTIN, product name, and temperature bounds are copied from the
-         *     product at commissioning, so tenants that hold the lot read them without the owner's catalog.
+         * @description A production batch of one product. The GTIN, product name, temperature bounds, and shelf-life Q10 are
+         *     copied from the product at commissioning, so tenants that hold the lot read them without the owner's
+         *     catalog.
          */
         Lot: {
             /** Format: uuid */
@@ -986,6 +997,7 @@ export interface components {
             product_name: string;
             min_temp_celsius: components["schemas"]["Temperature"];
             max_temp_celsius: components["schemas"]["Temperature"];
+            shelf_life_q10: components["schemas"]["ShelfLifeQ10"];
             lot_number: components["schemas"]["LotNumber"];
             /** Format: date */
             production_date: string;
@@ -1116,7 +1128,8 @@ export interface components {
         };
         /**
          * @description A quantity of one lot moving as one logistic unit, identified by its SSCC. The product, lot, origin, and
-         *     destination fields are snapshots taken when the shipment was created.
+         *     destination fields are snapshots taken when the shipment was created; the driver's name is taken when the
+         *     driver is assigned.
          */
         Shipment: {
             /** Format: uuid */
@@ -1129,6 +1142,8 @@ export interface components {
                 id: string;
                 lot_number: components["schemas"]["LotNumber"];
                 /** Format: date */
+                production_date: string;
+                /** Format: date */
                 expiration_date: string;
             };
             product: {
@@ -1136,6 +1151,7 @@ export interface components {
                 name: string;
                 min_temp_celsius: components["schemas"]["Temperature"];
                 max_temp_celsius: components["schemas"]["Temperature"];
+                shelf_life_q10: components["schemas"]["ShelfLifeQ10"];
             };
             origin: components["schemas"]["Facility"];
             destination: components["schemas"]["Facility"];
@@ -1150,6 +1166,11 @@ export interface components {
              * @description A user of the carrier.
              */
             assigned_driver_id: string | null;
+            /**
+             * @description The driver's full name when they were assigned, so that every participant can show who carries the
+             *     goods. `null` exactly when no driver is assigned.
+             */
+            assigned_driver_name: string | null;
             participants: components["schemas"]["Participant"][];
             /** Format: date-time */
             picked_up_at: string | null;
@@ -2270,7 +2291,8 @@ export interface operations {
                  *       "name": "Fresh milk 1 L",
                  *       "description": "Pasteurized whole milk",
                  *       "min_temp_celsius": 2,
-                 *       "max_temp_celsius": 6
+                 *       "max_temp_celsius": 6,
+                 *       "shelf_life_q10": 3
                  *     }
                  */
                 "application/json": components["schemas"]["ProductCreateRequest"];
@@ -2436,6 +2458,7 @@ export interface operations {
                      *       "product_name": "Fresh milk 1 L",
                      *       "min_temp_celsius": 2,
                      *       "max_temp_celsius": 6,
+                     *       "shelf_life_q10": 3,
                      *       "lot_number": "L2026-09-30A",
                      *       "production_date": "2026-09-30",
                      *       "expiration_date": "2026-10-14",
