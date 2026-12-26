@@ -282,7 +282,7 @@ export default function PickupWizardPage({
                 type="text"
                 inputMode="numeric"
                 autoComplete={index === 0 ? "one-time-code" : "off"}
-                aria-label={`PIN digit ${index + 1}`}
+                aria-label={t("digitLabel", { position: index + 1 })}
                 maxLength={1}
                 value={digit}
                 onChange={(e) => handleDigitChange(index, e.target.value)}

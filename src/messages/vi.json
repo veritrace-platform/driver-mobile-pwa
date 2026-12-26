@@ -152,7 +152,8 @@
     "askNewCode": "Vui lòng yêu cầu nhân viên kho cấp lại mã lấy hàng mới.",
     "kicker": "Lấy hàng tại kho",
     "expectedPallet": "SSCC-18 cần quét",
-    "stepCode": "Mã nhận hàng"
+    "stepCode": "Mã lấy hàng",
+    "digitLabel": "Chữ số {position} của mã"
   },
   "checkpoint": {
     "title": "Ghi nhận trạm trung chuyển",
