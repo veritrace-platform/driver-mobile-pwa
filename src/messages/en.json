@@ -40,7 +40,7 @@
     "openDashboard": "Open Enterprise Dashboard",
     "logout": "Sign out",
     "warningClearedTitle": "The temperature is no longer heading for its bound",
-    "warningAdvice": "{trend}. Check the reefer now.",
+    "warningAdvice": "{trend}. {advice}",
     "navLabel": "Main navigation"
   },
   "login": {
@@ -289,6 +289,11 @@
       "inMinutes": "{bound} expected in {minutes} min",
       "now": "{bound} expected now"
     },
+    "advice": {
+      "door": "The cargo door is open or was just open. Close it now.",
+      "cooling": "Check the reefer before the goods leave their bounds."
+    },
+    "doorOpenTag": "Door open",
     "outcome": {
       "OPEN": "Open",
       "BREACHED": "Breach followed",
@@ -306,6 +311,10 @@
       "forecast": "Forecast",
       "warnings": "Early warnings",
       "breach": "Breach",
+      "doorOpen": "Door open",
+      "door": "Cargo door",
+      "doorIsOpen": "Open",
+      "doorIsClosed": "Closed",
       "predictedExcursion": "{bound} expected at {time}",
       "closedWarning": "Early warning: {outcome}",
       "lowest": "Lowest",
@@ -327,7 +336,7 @@
       "highest": "Highest temperature"
     },
     "shipmentWarnings": {
-      "openDetail": "{trend}, {temperature} at {time}. Check the reefer before the goods leave their bounds.",
+      "openDetail": "{trend}, {temperature} at {time}.",
       "history": "Closed early warnings ({count})",
       "historyItem": "{time} · bound {bound}",
       "leadTime": "{duration} of warning"

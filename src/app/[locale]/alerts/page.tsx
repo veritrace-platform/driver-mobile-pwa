@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
+  DoorOpenTag,
   useColdChainFormat,
   useNow,
   useWarningsQuery,
@@ -283,7 +284,10 @@ export default function PwaAlertsPage() {
                   <span className="truncate font-mono text-sm font-extrabold text-slate-900">
                     {formatSscc(warning.sscc)}
                   </span>
-                  <WarningOutcomeBadge outcome={warning.outcome} />
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    {warning.door_open && <DoorOpenTag />}
+                    <WarningOutcomeBadge outcome={warning.outcome} />
+                  </span>
                 </div>
                 <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950">
                   {warning.outcome === null

@@ -40,7 +40,7 @@
     "openDashboard": "Mở Enterprise Dashboard",
     "logout": "Đăng xuất",
     "warningClearedTitle": "Nhiệt độ không còn tiến về ngưỡng",
-    "warningAdvice": "Đang {trend}. Kiểm tra máy lạnh ngay.",
+    "warningAdvice": "Đang {trend}. {advice}",
     "navLabel": "Điều hướng chính"
   },
   "login": {
@@ -289,6 +289,11 @@
       "inMinutes": "Dự kiến chạm {bound} sau {minutes} phút",
       "now": "Dự kiến chạm {bound} ngay bây giờ"
     },
+    "advice": {
+      "door": "Cửa thùng hàng đang mở hoặc vừa mở. Đóng cửa ngay.",
+      "cooling": "Kiểm tra máy lạnh trước khi hàng vượt ngưỡng."
+    },
+    "doorOpenTag": "Cửa mở",
     "outcome": {
       "OPEN": "Đang mở",
       "BREACHED": "Đã xảy ra vi phạm",
@@ -306,6 +311,10 @@
       "forecast": "Dự báo",
       "warnings": "Cảnh báo sớm",
       "breach": "Vi phạm",
+      "doorOpen": "Cửa mở",
+      "door": "Cửa thùng hàng",
+      "doorIsOpen": "Đang mở",
+      "doorIsClosed": "Đang đóng",
       "predictedExcursion": "Dự kiến chạm {bound} lúc {time}",
       "closedWarning": "Cảnh báo sớm: {outcome}",
       "lowest": "Thấp nhất",
@@ -327,7 +336,7 @@
       "highest": "Nhiệt độ cao nhất"
     },
     "shipmentWarnings": {
-      "openDetail": "Đang {trend}, {temperature} lúc {time}. Kiểm tra máy lạnh trước khi hàng vượt ngưỡng.",
+      "openDetail": "Đang {trend}, {temperature} lúc {time}.",
       "history": "Cảnh báo sớm đã đóng ({count})",
       "historyItem": "{time} · ngưỡng {bound}",
       "leadTime": "báo trước {duration}"

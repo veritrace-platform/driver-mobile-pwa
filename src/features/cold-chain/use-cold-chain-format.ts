@@ -62,6 +62,10 @@ export function useColdChainFormat() {
         : t("expectation.now", { bound });
     };
 
+    /** What to do about an open warning: an open door explains the rise, otherwise the cooling unit is suspect. */
+    const advice = (warning: Pick<Warning, "door_open">) =>
+      t(warning.door_open ? "advice.door" : "advice.cooling");
+
     const outcome = (
       warning: Pick<Warning, "outcome" | "lead_time_seconds">,
     ) => {
@@ -87,6 +91,7 @@ export function useColdChainFormat() {
       calendarDate,
       trend,
       expectation,
+      advice,
       outcome,
     };
   }, [locale, t]);

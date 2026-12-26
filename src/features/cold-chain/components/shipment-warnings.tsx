@@ -1,11 +1,11 @@
 "use client";
 
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { DoorOpen, TrendingDown, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { findOpenWarning, type Warning } from "../forecast";
 import { useColdChainFormat } from "../use-cold-chain-format";
 import { useNow } from "../use-now";
-import { WarningOutcomeBadge } from "./badges";
+import { DoorOpenTag, WarningOutcomeBadge } from "./badges";
 
 const CLOSED_SHOWN = 5;
 
@@ -29,7 +29,9 @@ export function ShipmentWarnings({ warnings }: { warnings: Warning[] }) {
           className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5"
         >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
-            {open.bound === "MAX" ? (
+            {open.door_open ? (
+              <DoorOpen className="size-4" aria-hidden="true" />
+            ) : open.bound === "MAX" ? (
               <TrendingUp className="size-4" aria-hidden="true" />
             ) : (
               <TrendingDown className="size-4" aria-hidden="true" />
@@ -46,6 +48,7 @@ export function ShipmentWarnings({ warnings }: { warnings: Warning[] }) {
                 time: format.time(Date.parse(open.issued_at), false),
               })}
             </p>
+            <p className="font-bold text-amber-950">{format.advice(open)}</p>
           </div>
         </div>
       )}
@@ -74,7 +77,10 @@ export function ShipmentWarnings({ warnings }: { warnings: Warning[] }) {
                     </span>
                   )}
                 </span>
-                <WarningOutcomeBadge outcome={warning.outcome} />
+                <span className="flex items-center gap-1.5">
+                  {warning.door_open && <DoorOpenTag />}
+                  <WarningOutcomeBadge outcome={warning.outcome} />
+                </span>
               </li>
             ))}
           </ul>

@@ -70,6 +70,7 @@ export const warningIssuedDataSchema = z.object({
   temperature_celsius: z.number(),
   slope_celsius_per_minute: z.number(),
   predicted_excursion_at: z.string(),
+  door_open: z.boolean().default(false),
   product_name: z.string(),
   gtin: z.string(),
 });
@@ -102,6 +103,7 @@ export const readingDataSchema = z.object({
   recorded_at: z.string(),
   temperature_celsius: z.number(),
   humidity_percent: z.number().nullable(),
+  door_open: z.boolean().nullable().default(null),
   latitude: z.number(),
   longitude: z.number(),
 });

@@ -12,6 +12,8 @@ export interface TemperaturePoint {
   min_celsius?: number;
   max_celsius?: number;
   device_id?: string;
+  /** Null or absent without a door sensor, and for averages. */
+  door_open?: boolean | null;
 }
 
 export interface TrackPoint {
@@ -45,6 +47,7 @@ export function mergeReadings(
       recorded_at: item.recorded_at,
       temperature_celsius: item.temperature_celsius,
       device_id: item.device_id,
+      door_open: item.door_open,
     });
   }
   for (const item of live) {
@@ -57,11 +60,60 @@ export function mergeReadings(
       recorded_at: item.recorded_at,
       temperature_celsius: item.temperature_celsius,
       device_id: item.device_id,
+      door_open: item.door_open,
     });
   }
   return points.sort(
     (a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at),
   );
+}
+
+export interface DoorPeriod {
+  from: number;
+  to: number;
+}
+
+/** A longer silence of the device ends a period: nothing is known about the door in between. */
+const MAX_DOOR_GAP_MS = 15_000;
+
+/** When the door was open: each period runs from the first reading that says so to the one that reports it closed. */
+export function doorOpenPeriods(
+  points: readonly TemperaturePoint[],
+): DoorPeriod[] {
+  const periods: DoorPeriod[] = [];
+  const open = new Map<string, DoorPeriod>();
+  for (const point of points) {
+    if (point.door_open === null || point.door_open === undefined) {
+      continue;
+    }
+    const device = point.device_id ?? "";
+    const at = Date.parse(point.recorded_at);
+    const current = open.get(device);
+    if (current && at - current.to <= MAX_DOOR_GAP_MS) {
+      current.to = at;
+      if (!point.door_open) {
+        open.delete(device);
+      }
+      continue;
+    }
+    open.delete(device);
+    if (point.door_open) {
+      const period = { from: at, to: at };
+      open.set(device, period);
+      periods.push(period);
+    }
+  }
+  return periods;
+}
+
+/** What the door sensor reported last, or null when no device has one. */
+export function latestDoorState(
+  points: readonly TemperaturePoint[],
+): "open" | "closed" | null {
+  const latest = points.findLast(
+    (point) => point.door_open !== null && point.door_open !== undefined,
+  );
+  return latest ? (latest.door_open ? "open" : "closed") : null;
 }
 
 /** Positions of the journey in order of time, thinned to what a map can show; the last position is always kept. */

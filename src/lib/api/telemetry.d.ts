@@ -293,6 +293,8 @@ export interface components {
             device_id: string;
             temperature_celsius: number;
             humidity_percent: number | null;
+            /** @description Whether the door of the load space was open; `null` for a device without a door sensor. */
+            door_open: boolean | null;
             latitude: number;
             longitude: number;
         };
@@ -370,7 +372,7 @@ export interface components {
         };
         /**
          * @description An excursion warning (`docs/domain/cold-chain-monitoring.md` §7): issued when the temperature trend reaches a
-         *     bound within 10 minutes, and closed as `BREACHED` (a breach was confirmed while it was open), `CLEARED` (the
+         *     bound within 10 minutes, or within a minute after the door was open, and closed as `BREACHED` (a breach was confirmed while it was open), `CLEARED` (the
          *     trend turned), or `INCONCLUSIVE` (the shipment stopped being monitored).
          */
         Warning: {
@@ -388,10 +390,15 @@ export interface components {
             bound_celsius: number;
             /** @description The temperature of the reading that issued the warning. */
             temperature_celsius: number;
-            /** @description The slope of the trend; positive toward `MAX`, negative toward `MIN`. */
+            /** @description The slope of the trend that gives the predicted time; positive toward `MAX`, negative toward `MIN`. */
             slope_celsius_per_minute: number;
             /** Format: date-time */
             predicted_excursion_at: string;
+            /**
+             * @description Whether the door of the load space was open in the two minutes before the warning, which explains the rise.
+             *     Such a warning is issued only once the bound is at most a minute away.
+             */
+            door_open: boolean;
             /**
              * Format: date-time
              * @description `null` while the warning is open.
@@ -720,6 +727,11 @@ export interface components {
             slope_celsius_per_minute: number;
             /** Format: date-time */
             predicted_excursion_at: string;
+            /**
+             * @description Whether the door of the load space was open in the two minutes before the warning, which explains the rise.
+             *     Such a warning is issued only once the bound is at most a minute away.
+             */
+            door_open: boolean;
             product_name: string;
             gtin: string;
         };
@@ -773,6 +785,8 @@ export interface components {
             recorded_at: string;
             temperature_celsius: number;
             humidity_percent: number | null;
+            /** @description Whether the door of the load space was open; `null` for a device without a door sensor. */
+            door_open: boolean | null;
             latitude: number;
             longitude: number;
         };

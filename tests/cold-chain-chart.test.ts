@@ -16,6 +16,7 @@ const labels: TemperatureChartInput["labels"] = {
   forecast: "Forecast",
   warnings: "Warnings",
   breach: "Breach",
+  doorOpen: "Door open",
   predictedExcursion: () => "Expected to exceed 8 °C",
   closedWarning: () => "Cleared",
   formatCelsius: (celsius) => `${celsius} °C`,
@@ -64,6 +65,23 @@ describe("buildTemperatureOption", () => {
     expect((option.xAxis as { max: number }).max).toBeGreaterThan(
       START + 300_000,
     );
+  });
+
+  it("shades the time that the door was open", () => {
+    const option = build({
+      readings: [0, 5, 10].map((second) => ({
+        recorded_at: at(second),
+        temperature_celsius: 5,
+        device_id: "D1",
+        door_open: second === 5,
+      })),
+    });
+    const areas = seriesById(option, "temperature-D1")?.markArea?.data;
+    expect(areas).toHaveLength(2);
+    expect(areas?.[1]).toMatchObject([
+      { name: "Door open", xAxis: START + 5_000 },
+      { xAxis: START + 10_000 },
+    ]);
   });
 
   it("ends the axis at the last reading and hides the legend without a forecast", () => {

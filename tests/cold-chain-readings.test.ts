@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   buildTrack,
+  doorOpenPeriods,
+  latestDoorState,
   mergeReadings,
   outOfBoundsStretches,
   type TrackPoint,
@@ -13,6 +15,7 @@ const reading = (second: number, celsius = 5, device = "D1") => ({
   recorded_at: new Date(START + second * 1000).toISOString(),
   temperature_celsius: celsius,
   humidity_percent: 60,
+  door_open: null as boolean | null,
   latitude: 10.7 + second / 100_000,
   longitude: 106.7,
 });
@@ -54,6 +57,54 @@ describe("mergeReadings", () => {
       min_celsius: 4.9,
       max_celsius: 8.4,
     });
+  });
+});
+
+describe("door state", () => {
+  const door = (second: number, open: boolean | null, device = "D1") => ({
+    ...reading(second, 5, device),
+    door_open: open,
+  });
+  const seconds = (points: ReturnType<typeof door>[]) =>
+    doorOpenPeriods(points).map(({ from, to }) => [
+      (from - START) / 1000,
+      (to - START) / 1000,
+    ]);
+
+  it("lasts from the first open reading to the one that reports it closed", () => {
+    expect(
+      seconds([
+        door(0, false),
+        door(5, true),
+        door(10, true),
+        door(15, false),
+        door(20, true),
+      ]),
+    ).toEqual([
+      [5, 15],
+      [20, 20],
+    ]);
+  });
+
+  it("does not span a silence of the device", () => {
+    expect(seconds([door(0, true), door(5, true), door(60, true)])).toEqual([
+      [0, 5],
+      [60, 60],
+    ]);
+  });
+
+  it("follows each device on its own", () => {
+    expect(
+      seconds([door(0, true), door(2, false, "D2"), door(5, true)]),
+    ).toEqual([[0, 5]]);
+  });
+
+  it("is unknown without a sensor and otherwise what was reported last", () => {
+    expect(latestDoorState([door(0, null)])).toBeNull();
+    expect(
+      latestDoorState([door(0, true), door(5, false), door(6, null, "D2")]),
+    ).toBe("closed");
+    expect(latestDoorState([door(0, true)])).toBe("open");
   });
 });
 

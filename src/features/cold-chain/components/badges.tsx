@@ -1,5 +1,6 @@
 "use client";
 
+import { DoorOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { ShelfLifeStatus, WarningOutcome } from "../forecast";
@@ -58,6 +59,17 @@ export function WarningOutcomeBadge({
   const t = useTranslations("coldChain.outcome");
   const key = outcome ?? "OPEN";
   return <ToneBadge tone={OUTCOME_TONES[key]} label={t(key)} />;
+}
+
+/** Marks a warning whose rise an open door explains. */
+export function DoorOpenTag() {
+  const t = useTranslations("coldChain");
+  return (
+    <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-[11px] font-bold whitespace-nowrap text-slate-700">
+      <DoorOpen className="size-3.5" aria-hidden="true" />
+      {t("doorOpenTag")}
+    </span>
+  );
 }
 
 export function ShelfLifeBadge({ status }: { status: ShelfLifeStatus }) {

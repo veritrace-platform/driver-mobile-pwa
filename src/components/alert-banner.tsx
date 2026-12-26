@@ -3,6 +3,7 @@
 import {
   AlertTriangle,
   CircleCheck,
+  DoorOpen,
   ShieldAlert,
   TrendingUp,
   X,
@@ -54,7 +55,9 @@ export function AlertBanner({
   const t = useTranslations("shell");
   const format = useColdChainFormat();
   const now = useNow(15_000);
-  const { Icon, banner, detail, button } = STYLES[alert.kind];
+  const { Icon: KindIcon, banner, detail, button } = STYLES[alert.kind];
+  const Icon =
+    alert.kind === "warning" && alert.event.door_open ? DoorOpen : KindIcon;
 
   useEffect(() => {
     if (alert.kind !== "cleared") {
@@ -90,7 +93,10 @@ export function AlertBanner({
           <span className="block text-sm font-extrabold">{title}</span>
           {alert.kind === "warning" && (
             <span className={cn("block text-xs font-bold", detail)}>
-              {t("warningAdvice", { trend: format.trend(alert.event) })}
+              {t("warningAdvice", {
+                trend: format.trend(alert.event),
+                advice: format.advice(alert.event),
+              })}
             </span>
           )}
           <span className={cn("block truncate font-mono text-[11px]", detail)}>

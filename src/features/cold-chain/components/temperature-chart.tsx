@@ -7,7 +7,7 @@ import type { components } from "@/lib/api/telemetry";
 import { cn } from "@/lib/utils";
 import { buildTemperatureOption } from "../chart-option";
 import type { Warning } from "../forecast";
-import type { TemperaturePoint } from "../readings";
+import { latestDoorState, type TemperaturePoint } from "../readings";
 import { useColdChainFormat } from "../use-cold-chain-format";
 
 const ReactECharts = dynamic(() => import("echarts-for-react"), {
@@ -76,6 +76,7 @@ export function TemperatureChart({
           forecast: t("forecast"),
           warnings: t("warnings"),
           breach: t("breach"),
+          doorOpen: t("doorOpen"),
           predictedExcursion: (warning) =>
             t("predictedExcursion", {
               bound: format.celsius(warning.bound_celsius),
@@ -97,6 +98,8 @@ export function TemperatureChart({
     return null;
   }
 
+  const door = latestDoorState(readings);
+
   const figures = [
     { label: t("lowest"), value: format.celsius(stats.min) },
     { label: t("average"), value: format.celsius(stats.avg) },
@@ -108,11 +111,25 @@ export function TemperatureChart({
         : t("readingCount", { count: stats.outOfRange }),
       alarming: stats.outOfRange > 0,
     },
+    ...(door
+      ? [
+          {
+            label: t("door"),
+            value: t(door === "open" ? "doorIsOpen" : "doorIsClosed"),
+            alarming: door === "open",
+          },
+        ]
+      : []),
   ];
 
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-2 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 text-center sm:grid-cols-4 sm:divide-x sm:divide-slate-200/80">
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 text-center sm:divide-x sm:divide-slate-200/80",
+          door ? "sm:grid-cols-5" : "sm:grid-cols-4",
+        )}
+      >
         {figures.map((figure) => (
           <div key={figure.label}>
             <dt className="text-[10px] font-bold text-slate-500">

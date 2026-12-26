@@ -5,7 +5,7 @@ import type {
 } from "echarts";
 import type { components } from "@/lib/api/telemetry";
 import { findOpenWarning, forecastLine, type Warning } from "./forecast";
-import type { TemperaturePoint } from "./readings";
+import { doorOpenPeriods, type TemperaturePoint } from "./readings";
 
 type Incident = components["schemas"]["Incident"];
 
@@ -29,6 +29,7 @@ export interface TemperatureChartLabels {
   forecast: string;
   warnings: string;
   breach: string;
+  doorOpen: string;
   /** Label of the vertical marker at the predicted excursion. */
   predictedExcursion: (warning: Warning) => string;
   /** Tooltip text of a closed warning. */
@@ -107,6 +108,21 @@ export function buildTemperatureOption({
     { xAxis: incident.ended_at ? Date.parse(incident.ended_at) : lastAt },
   ]);
 
+  const doorAreas = doorOpenPeriods(readings).map((period) => [
+    {
+      name: labels.doorOpen,
+      xAxis: period.from,
+      itemStyle: { color: "rgba(100, 116, 139, 0.18)" },
+      label: {
+        show: true,
+        position: "insideBottom",
+        fontSize: 10,
+        color: COLOR.mutedInk,
+      },
+    },
+    { xAxis: period.to },
+  ]);
+
   const lines: LineSeriesOption[] = [...devices.entries()].map(
     ([device, points], index) => {
       const color = COLOR.devices[index % COLOR.devices.length];
@@ -140,6 +156,7 @@ export function buildTemperatureOption({
                 { yAxis: maxTemp },
               ],
               ...breachAreas,
+              ...doorAreas,
             ] as NonNullable<LineSeriesOption["markArea"]>["data"],
           },
           markLine: {

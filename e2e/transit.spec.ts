@@ -38,6 +38,21 @@ test("the driver is told at once that the cargo is warming up", async ({
   ).toBeVisible();
 });
 
+test("the driver is told to close a door that was left open", async ({
+  page,
+  api,
+}) => {
+  await signIn(page, "driver", "/en");
+  await expect(page.getByText(goods.product.name).first()).toBeVisible();
+  await expect.poll(() => api.connected).toBe(true);
+
+  const open = warning({ door_open: true });
+  api.on("GET /telemetry/warnings", list(open));
+  api.notify("cold_chain.warning_issued", warningIssued(open));
+  const banner = page.getByRole("alert").filter({ hasText: "cargo door" });
+  await expect(banner).toContainText("Close it now");
+});
+
 test("commands are disabled while the phone is offline", async ({
   page,
   api,
