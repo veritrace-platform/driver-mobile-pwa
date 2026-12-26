@@ -7,7 +7,10 @@
       "!.next",
       "!public",
       "!**/*.md",
+      "!.pnpm-store",
       "!coverage",
+      "!playwright-report",
+      "!test-results",
       "!.agents",
       "!src/lib/api/core.d.ts",
       "!src/lib/api/telemetry.d.ts"

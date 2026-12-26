@@ -152,7 +152,8 @@
     "askNewCode": "Ask the warehouse staff to issue a new pickup code.",
     "kicker": "Pickup at the dock",
     "expectedPallet": "SSCC-18 to scan",
-    "stepCode": "Pickup code"
+    "stepCode": "Pickup code",
+    "digitLabel": "Code digit {position}"
   },
   "checkpoint": {
     "title": "Record Transit Checkpoint",

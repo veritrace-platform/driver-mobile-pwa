@@ -37,3 +37,5 @@ next-env.d.ts
  *.md
 # service worker written by the build
 /public/sw.js
+/playwright-report/
+/test-results/
