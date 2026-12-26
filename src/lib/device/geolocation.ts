@@ -5,10 +5,7 @@ export interface GeoPositionResult {
 }
 
 export type GeolocationFailureReason =
-  | "UNSUPPORTED"
-  | "PERMISSION_DENIED"
-  | "POSITION_UNAVAILABLE"
-  | "TIMEOUT";
+  "UNSUPPORTED" | "PERMISSION_DENIED" | "POSITION_UNAVAILABLE" | "TIMEOUT";
 
 export class GeolocationError extends Error {
   constructor(
@@ -106,10 +103,7 @@ export function acquireHighAccuracyPosition(
 }
 
 export type PermissionCheckState =
-  | "granted"
-  | "denied"
-  | "prompt"
-  | "unsupported";
+  "granted" | "denied" | "prompt" | "unsupported";
 
 export async function queryDevicePermission(
   name: "camera" | "geolocation",

@@ -98,6 +98,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/telemetry/shipments/{sscc}/warnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The shipment's SSCC-18. */
+                sscc: components["parameters"]["SSCC"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a shipment's excursion warnings
+         * @description The excursion warnings of one shipment, newest first (`docs/domain/cold-chain-monitoring.md` §7). Errors as for
+         *     the readings.
+         */
+        get: operations["listShipmentWarnings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telemetry/shipments/{sscc}/thermal-exposure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The shipment's SSCC-18. */
+                sscc: components["parameters"]["SSCC"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a shipment's thermal exposure and shelf-life estimate
+         * @description The thermal exposure of a shipment over its readings until the end of its monitoring, or until now while it
+         *     is monitored, and the shelf life that it cost the goods (`docs/domain/cold-chain-monitoring.md` §8).
+         *     `shelf_life` is `null` for a shipment created before shipments carried the lot's production date and Q10.
+         *     Errors as for the readings.
+         */
+        get: operations["getThermalExposure"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telemetry/warnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List excursion warnings
+         * @description Newest first: the excursion warnings of the shipments that the caller sees as in `listIncidents`.
+         *     `state=open` keeps the open warnings, `state=closed` those with an outcome.
+         */
+        get: operations["listWarnings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telemetry/warnings/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Measure the forecast quality of excursion warnings
+         * @description Over `[from, to)`, for the shipments that the caller sees as in `listIncidents`, or for one of them
+         *     (`docs/domain/cold-chain-monitoring.md` §7.3): warnings issued in the period by outcome, incidents started in
+         *     the period and those that a warning preceded, precision, recall, lead times, and the error of the predicted
+         *     excursion time. `to` defaults to now and `from` to 7 days before it; the window is at most 90 days. An `sscc`
+         *     that the caller may not see answers as for the readings.
+         */
+        get: operations["getWarningPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/telemetry/shelf-life-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List shelf-life alerts
+         * @description Newest assessment first: the `cold_chain.shelf_life_reduced` alerts notified for the shipments that the caller
+         *     sees as in `listIncidents`, at most one per shipment and status (`cold-chain-monitoring.md` §8.4). `event_id`
+         *     is the ID that the notification carried. Alerts notified before this endpoint existed are not listed; the
+         *     current status of a shipment is always in `getThermalExposure`.
+         */
+        get: operations["listShelfLifeAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ws/v1/notifications": {
         parameters: {
             query?: never;
@@ -251,10 +369,201 @@ export interface components {
             last_24h_count: number;
         };
         /**
+         * @description An excursion warning (`docs/domain/cold-chain-monitoring.md` §7): issued when the temperature trend reaches a
+         *     bound within 10 minutes, and closed as `BREACHED` (a breach was confirmed while it was open), `CLEARED` (the
+         *     trend turned), or `INCONCLUSIVE` (the shipment stopped being monitored).
+         */
+        Warning: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            shipment_id: string;
+            sscc: string;
+            /** @description The device whose reading issued the warning. */
+            device_id: string;
+            /** Format: date-time */
+            issued_at: string;
+            bound: components["schemas"]["WarningBound"];
+            /** @description The value of the bound. */
+            bound_celsius: number;
+            /** @description The temperature of the reading that issued the warning. */
+            temperature_celsius: number;
+            /** @description The slope of the trend; positive toward `MAX`, negative toward `MIN`. */
+            slope_celsius_per_minute: number;
+            /** Format: date-time */
+            predicted_excursion_at: string;
+            /**
+             * Format: date-time
+             * @description `null` while the warning is open.
+             */
+            closed_at: string | null;
+            /** @description `null` while the warning is open. */
+            outcome: components["schemas"]["WarningOutcome"] | null;
+            /**
+             * Format: uuid
+             * @description The incident of a `BREACHED` warning.
+             */
+            incident_id: string | null;
+            /** @description For a `BREACHED` warning, the whole seconds from the warning to the start of the breach's episode. */
+            lead_time_seconds: number | null;
+            product_name: string;
+            gtin: string;
+            lot_number: string;
+        };
+        /**
+         * @description `MAX` for a rising temperature, `MIN` for a falling one.
+         * @enum {string}
+         */
+        WarningBound: "MAX" | "MIN";
+        /** @enum {string} */
+        WarningOutcome: "BREACHED" | "CLEARED" | "INCONCLUSIVE";
+        WarningPage: {
+            items: components["schemas"]["Warning"][];
+            /** @description Pass as `cursor` to read the next page; `null` on the last page. */
+            next_cursor: string | null;
+        };
+        WarningPerformance: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @description The shipment measured, or `null` for every shipment of the caller. */
+            sscc: string | null;
+            /** @description Warnings issued in the period, by outcome; `open` have none yet. */
+            warnings: {
+                issued: number;
+                open: number;
+                breached: number;
+                cleared: number;
+                inconclusive: number;
+            };
+            /** @description Incidents that started in the period, and those that a warning was closed as `BREACHED` with. */
+            incidents: {
+                count: number;
+                warned: number;
+            };
+            /** @description `breached / (breached + cleared)`, four decimals; `null` without either. */
+            precision: number | null;
+            /** @description `incidents.warned / incidents.count`, four decimals; `null` without incidents. */
+            recall: number | null;
+            /** @description Lead times of the `BREACHED` warnings; `null` without any. */
+            lead_time_seconds: {
+                median: number;
+                min: number;
+                mean: number;
+            } | null;
+            /** @description Mean of `|started_at − predicted_excursion_at|` over the `BREACHED` warnings; `null` without any. */
+            mean_excursion_time_error_seconds: number | null;
+        };
+        /**
+         * @description Readings of all devices merge in device-time order; each stands for the time until the next one, at most
+         *     15 s, and the rest of a longer gap is uncovered. Temperatures in °C, two decimals.
+         */
+        ThermalExposure: {
+            sscc: string;
+            /**
+             * Format: date-time
+             * @description The time the exposure runs to.
+             */
+            assessed_at: string;
+            /** @description Whether the shipment had stopped being monitored by then. */
+            monitoring_ended: boolean;
+            min_temp_celsius: number;
+            max_temp_celsius: number;
+            reading_count: number;
+            /** Format: date-time */
+            first_reading_at: string | null;
+            /** Format: date-time */
+            last_reading_at: string | null;
+            covered_seconds: number;
+            uncovered_seconds: number;
+            /** @description Time-weighted; `null` without covered time. */
+            mean_temperature_celsius: number | null;
+            /** @description Mean kinetic temperature (USP <1079>, ΔH = 83.144 kJ/mol); `null` without covered time. */
+            mean_kinetic_temperature_celsius: number | null;
+            lowest_temperature_celsius: number | null;
+            highest_temperature_celsius: number | null;
+            time_above_max_seconds: number;
+            time_below_min_seconds: number;
+            /** @description Sum of the time above the maximum times the degrees above it, in °C·min. */
+            degree_minutes_above_max: number;
+            degree_minutes_below_min: number;
+            shelf_life: components["schemas"]["ShelfLife"] | null;
+        };
+        /**
+         * @description The label shelf life runs from the start of the production date to the end of the expiration date (UTC).
+         *     Above `max_temp_celsius` the goods age `shelf_life_q10^((T − max) / 10)` times as fast; the extra aging moves
+         *     the expiry earlier. Hours and percentages have two decimals.
+         */
+        ShelfLife: {
+            shelf_life_q10: number;
+            /** Format: date */
+            production_date: string;
+            /** Format: date */
+            label_expiration_date: string;
+            /**
+             * Format: date
+             * @description The day of the last moment before the estimated expiry.
+             */
+            estimated_expiration_date: string;
+            /** @description The extra aging. */
+            shelf_life_loss_hours: number;
+            /** @description The extra aging as a percentage of the label shelf life. */
+            shelf_life_loss_percent: number;
+            /** @description From the assessment time to the estimated expiry; negative once it has passed. */
+            remaining_shelf_life_hours: number;
+            status: components["schemas"]["ShelfLifeStatus"];
+        };
+        /**
+         * @description `EXPIRED` when no shelf life remains, `REDUCED` from a loss of 1 %, otherwise `INTACT`.
+         * @enum {string}
+         */
+        ShelfLifeStatus: "INTACT" | "REDUCED" | "EXPIRED";
+        /**
+         * @description A notified `cold_chain.shelf_life_reduced` with its shipment's product and lot. The shelf-life fields are those
+         *     of the assessment that raised the status (see `ShelfLife`).
+         */
+        ShelfLifeAlert: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The `id` of the notification, to merge listed alerts with those received live.
+             */
+            event_id: string;
+            /** Format: uuid */
+            shipment_id: string;
+            sscc: string;
+            /** @enum {string} */
+            status: "REDUCED" | "EXPIRED";
+            /**
+             * Format: date-time
+             * @description The device time of the assessment.
+             */
+            assessed_at: string;
+            shelf_life_q10: number;
+            /** Format: date */
+            label_expiration_date: string;
+            /** Format: date */
+            estimated_expiration_date: string;
+            shelf_life_loss_hours: number;
+            shelf_life_loss_percent: number;
+            /** @description Negative once the estimated expiry had passed. */
+            remaining_shelf_life_hours: number;
+            product_name: string;
+            gtin: string;
+            lot_number: string;
+        };
+        ShelfLifeAlertPage: {
+            items: components["schemas"]["ShelfLifeAlert"][];
+            /** @description Pass as `cursor` to read the next page; `null` on the last page. */
+            next_cursor: string | null;
+        };
+        /**
          * @description A server message on the notification WebSocket (`messaging.md` §6.1). Its `type` decides the shape of `data`,
          *     so generated clients get one variant per type.
          */
-        NotificationMessage: components["schemas"]["BreachConfirmedMessage"] | components["schemas"]["BreachResolvedMessage"] | components["schemas"]["RecallMessage"] | components["schemas"]["ReadingMessage"] | components["schemas"]["SubscriptionMessage"] | components["schemas"]["ErrorMessage"];
+        NotificationMessage: components["schemas"]["BreachConfirmedMessage"] | components["schemas"]["BreachResolvedMessage"] | components["schemas"]["WarningIssuedMessage"] | components["schemas"]["WarningClosedMessage"] | components["schemas"]["ShelfLifeReducedMessage"] | components["schemas"]["RecallMessage"] | components["schemas"]["ReadingMessage"] | components["schemas"]["SubscriptionMessage"] | components["schemas"]["ErrorMessage"];
         /** @description The members that every server message has besides `type` and `data`. */
         NotificationEnvelope: {
             /**
@@ -286,6 +595,39 @@ export interface components {
              * @enum {string}
              */
             type: "cold_chain.breach_resolved";
+        };
+        WarningIssuedMessage: components["schemas"]["NotificationEnvelope"] & {
+            /** @enum {string} */
+            type: "cold_chain.warning_issued";
+            data: components["schemas"]["NotificationWarningIssued"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cold_chain.warning_issued";
+        };
+        WarningClosedMessage: components["schemas"]["NotificationEnvelope"] & {
+            /** @enum {string} */
+            type: "cold_chain.warning_closed";
+            data: components["schemas"]["NotificationWarningClosed"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cold_chain.warning_closed";
+        };
+        ShelfLifeReducedMessage: components["schemas"]["NotificationEnvelope"] & {
+            /** @enum {string} */
+            type: "cold_chain.shelf_life_reduced";
+            data: components["schemas"]["NotificationShelfLifeReduced"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cold_chain.shelf_life_reduced";
         };
         RecallMessage: components["schemas"]["NotificationEnvelope"] & {
             /** @enum {string} */
@@ -361,6 +703,55 @@ export interface components {
             ended_at: string;
             duration_seconds: number;
             extreme_temperature_celsius: number;
+        };
+        /** @description `cold_chain.warning_issued`: the event data of `messaging.md` §7 with the shipment's product. */
+        NotificationWarningIssued: {
+            /** Format: uuid */
+            warning_id: string;
+            /** Format: uuid */
+            shipment_id: string;
+            sscc: string;
+            device_id: string;
+            /** Format: date-time */
+            issued_at: string;
+            bound: components["schemas"]["WarningBound"];
+            bound_celsius: number;
+            temperature_celsius: number;
+            slope_celsius_per_minute: number;
+            /** Format: date-time */
+            predicted_excursion_at: string;
+            product_name: string;
+            gtin: string;
+        };
+        /** @description `cold_chain.warning_closed`: the event data of `messaging.md` §7. */
+        NotificationWarningClosed: {
+            /** Format: uuid */
+            warning_id: string;
+            sscc: string;
+            /** Format: date-time */
+            closed_at: string;
+            outcome: components["schemas"]["WarningOutcome"];
+            /** Format: uuid */
+            incident_id: string | null;
+            lead_time_seconds: number | null;
+        };
+        /** @description `cold_chain.shelf_life_reduced`: the event data of `messaging.md` §7. */
+        NotificationShelfLifeReduced: {
+            /** Format: uuid */
+            shipment_id: string;
+            sscc: string;
+            /** @enum {string} */
+            status: "REDUCED" | "EXPIRED";
+            /** Format: date-time */
+            assessed_at: string;
+            shelf_life_q10: number;
+            /** Format: date */
+            label_expiration_date: string;
+            /** Format: date */
+            estimated_expiration_date: string;
+            shelf_life_loss_hours: number;
+            shelf_life_loss_percent: number;
+            remaining_shelf_life_hours: number;
         };
         /** @description `shipment.recalled`, delivered to the users who may view the shipment. */
         NotificationRecall: {
@@ -666,6 +1057,224 @@ export interface operations {
                     "application/json": components["schemas"]["IncidentSummary"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listShipmentWarnings: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                /** @description The shipment's SSCC-18. */
+                sscc: components["parameters"]["SSCC"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of warnings. */
+            200: {
+                headers: {
+                    "X-Trace-Id": components["headers"]["TraceId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarningPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableContent"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getThermalExposure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The shipment's SSCC-18. */
+                sscc: components["parameters"]["SSCC"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The exposure. */
+            200: {
+                headers: {
+                    "X-Trace-Id": components["headers"]["TraceId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "sscc": "089300010000000018",
+                     *       "assessed_at": "2026-09-01T17:30:00Z",
+                     *       "monitoring_ended": true,
+                     *       "min_temp_celsius": 2,
+                     *       "max_temp_celsius": 8,
+                     *       "reading_count": 2520,
+                     *       "first_reading_at": "2026-09-01T14:00:00Z",
+                     *       "last_reading_at": "2026-09-01T17:29:55Z",
+                     *       "covered_seconds": 12595,
+                     *       "uncovered_seconds": 0,
+                     *       "mean_temperature_celsius": 15.92,
+                     *       "mean_kinetic_temperature_celsius": 18.47,
+                     *       "lowest_temperature_celsius": 4.3,
+                     *       "highest_temperature_celsius": 22.1,
+                     *       "time_above_max_seconds": 10850,
+                     *       "time_below_min_seconds": 0,
+                     *       "degree_minutes_above_max": 2520.4,
+                     *       "degree_minutes_below_min": 0,
+                     *       "shelf_life": {
+                     *         "shelf_life_q10": 3,
+                     *         "production_date": "2026-09-01",
+                     *         "label_expiration_date": "2026-09-14",
+                     *         "estimated_expiration_date": "2026-09-14",
+                     *         "shelf_life_loss_hours": 10.97,
+                     *         "shelf_life_loss_percent": 3.26,
+                     *         "remaining_shelf_life_hours": 307.53,
+                     *         "status": "REDUCED"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ThermalExposure"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableContent"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listWarnings: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+                state?: "open" | "closed";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of warnings. */
+            200: {
+                headers: {
+                    "X-Trace-Id": components["headers"]["TraceId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarningPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getWarningPerformance: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                sscc?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The forecast quality. */
+            200: {
+                headers: {
+                    "X-Trace-Id": components["headers"]["TraceId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "from": "2026-08-25T00:00:00Z",
+                     *       "to": "2026-09-01T00:00:00Z",
+                     *       "sscc": null,
+                     *       "warnings": {
+                     *         "issued": 24,
+                     *         "open": 1,
+                     *         "breached": 15,
+                     *         "cleared": 6,
+                     *         "inconclusive": 2
+                     *       },
+                     *       "incidents": {
+                     *         "count": 17,
+                     *         "warned": 15
+                     *       },
+                     *       "precision": 0.7143,
+                     *       "recall": 0.8824,
+                     *       "lead_time_seconds": {
+                     *         "median": 245,
+                     *         "min": 40,
+                     *         "mean": 251.3
+                     *       },
+                     *       "mean_excursion_time_error_seconds": 58.4
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WarningPerformance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableContent"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listShelfLifeAlerts: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor from a previous page's `next_cursor`. */
+                cursor?: components["parameters"]["Cursor"];
+                status?: "REDUCED" | "EXPIRED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of shelf-life alerts. */
+            200: {
+                headers: {
+                    "X-Trace-Id": components["headers"]["TraceId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfLifeAlertPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];

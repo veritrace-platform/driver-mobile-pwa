@@ -1,11 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export type ShipmentStatus =
-  | "CREATED"
-  | "IN_TRANSIT"
-  | "DELIVERED"
-  | "CANCELLED"
-  | "RECALLED";
+  "CREATED" | "IN_TRANSIT" | "DELIVERED" | "CANCELLED" | "RECALLED";
 
 const STATUS_CLASSES: Record<ShipmentStatus, string> = {
   CREATED: "border-blue-200/90 bg-blue-50 text-[#2563EB]",

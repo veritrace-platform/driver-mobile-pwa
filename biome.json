@@ -6,6 +6,7 @@
       "!node_modules",
       "!.next",
       "!public",
+      "!**/*.md",
       "!coverage",
       "!.agents",
       "!src/lib/api/core.d.ts",
