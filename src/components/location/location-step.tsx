@@ -132,13 +132,11 @@ export function LocationStep({
       <div className="rounded-2xl bg-[#0F172A] p-4 text-white">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-            {manualMode
-              ? "MANUAL COORDINATES INPUT"
-              : "GNSS GEOLOCATION TELEMETRY"}
+            {manualMode ? t("manualPosition") : t("gpsPosition")}
           </span>
           {manualMode ? (
             <span className="rounded-md bg-blue-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-blue-300">
-              MANUAL
+              {t("manualTag")}
             </span>
           ) : (
             displayPos && (
@@ -159,7 +157,7 @@ export function LocationStep({
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <div className="rounded-xl border border-white/10 bg-white/5 p-2.5">
             <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-              Latitude
+              {t("latitudeShort")}
             </p>
             <p className="mt-0.5 font-mono text-xs font-bold text-white">
               {displayPos ? displayPos.latitude.toFixed(6) : "—"}
@@ -167,7 +165,7 @@ export function LocationStep({
           </div>
           <div className="rounded-xl border border-white/10 bg-white/5 p-2.5">
             <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-              Longitude
+              {t("longitudeShort")}
             </p>
             <p className="mt-0.5 font-mono text-xs font-bold text-white">
               {displayPos ? displayPos.longitude.toFixed(6) : "—"}

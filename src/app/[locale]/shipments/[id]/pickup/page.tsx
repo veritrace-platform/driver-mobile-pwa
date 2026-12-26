@@ -182,7 +182,7 @@ export default function PickupWizardPage({
 
       <div>
         <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
-          CUSTODY HANDOVER
+          {t("kicker")}
         </span>
         <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
           {t("title")}
@@ -222,7 +222,7 @@ export default function PickupWizardPage({
           {shipment && (
             <div className="rounded-2xl bg-[#0F172A] p-4 text-white">
               <p className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                EXPECTED PALLET SSCC-18
+                {t("expectedPallet")}
               </p>
               <p className="mt-1 font-mono text-sm font-extrabold text-white">
                 {formatSscc(shipment.sscc)}

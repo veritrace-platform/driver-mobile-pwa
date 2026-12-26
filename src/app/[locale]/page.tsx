@@ -143,7 +143,7 @@ export default function DriverAssignmentsPage() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
-            DRIVER DISPATCH
+            {t("kicker")}
           </span>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
             {t("title")}
@@ -312,8 +312,10 @@ export default function DriverAssignmentsPage() {
                       {shipment.product.name}
                     </span>
                     <span className="font-mono text-[11px] font-semibold text-slate-500">
-                      · {shipment.lot.lot_number} ·{" "}
-                      {formatQuantity(shipment.quantity, locale)}
+                      {t("lotAndQuantity", {
+                        lot: shipment.lot.lot_number,
+                        quantity: formatQuantity(shipment.quantity, locale),
+                      })}
                     </span>
                   </div>
 
@@ -343,8 +345,15 @@ export default function DriverAssignmentsPage() {
                   <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
                     <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-[#2563EB]">
                       <Thermometer className="size-3.5" aria-hidden="true" />
-                      {formatTemperature(shipment.product.min_temp_celsius)} –{" "}
-                      {formatTemperature(shipment.product.max_temp_celsius)}
+                      {formatTemperature(
+                        shipment.product.min_temp_celsius,
+                        locale,
+                      )}{" "}
+                      –{" "}
+                      {formatTemperature(
+                        shipment.product.max_temp_celsius,
+                        locale,
+                      )}
                     </span>
 
                     {isDelivered ? (

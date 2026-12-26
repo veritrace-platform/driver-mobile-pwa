@@ -158,7 +158,7 @@ export default function DockReceivePage() {
     <section className="space-y-4">
       <div>
         <span className="font-mono text-[10px] font-bold tracking-widest text-[#2563EB] uppercase">
-          CONSIGNEE DOCK RECEIVING
+          {t("kicker")}
         </span>
         <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
           {t("title")}
@@ -198,7 +198,7 @@ export default function DockReceivePage() {
               </div>
               <div>
                 <span className="font-mono text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                  GS1-128 / QR PALLET SCAN
+                  {t("scanTag")}
                 </span>
                 <p className="text-sm font-extrabold text-white">
                   {t("scanButton")}
@@ -343,7 +343,10 @@ export default function DockReceivePage() {
                     />
                     <span className="inline-flex items-center gap-1 font-mono font-extrabold text-rose-700">
                       <Thermometer className="size-3.5" aria-hidden="true" />
-                      {formatTemperature(inc.extreme_temperature_celsius)}
+                      {formatTemperature(
+                        inc.extreme_temperature_celsius,
+                        locale,
+                      )}
                     </span>
                   </div>
                 ))}
